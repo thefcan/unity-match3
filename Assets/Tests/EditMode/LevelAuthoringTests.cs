@@ -120,5 +120,82 @@ namespace Match3.Tests
                             $"level {level} asks for {perMove} points per move to 3-star it");
             }
         }
-    }
+    
+        // ---- Shaped boards ------------------------------------------------------------
+
+        [Test]
+        public void Holes_OnlyAppearInTheShapedChapters()
+        {
+            // Chapter 1 is the original curve and chapters 4-6 have frozen blocker
+            // layouts; levels 21-60 are the only ones a hole may touch.
+            for (int level = 1; level <= LevelCurve.LevelCount; level++)
+            {
+                bool shapedChapter = level >= 21 && level <= 60;
+                if (!shapedChapter)
+                    Assert.That(LevelCurve.For(level).HoleCells, Is.Empty, $"level {level} must stay rectangular");
+            }
+
+            int shaped = Enumerable.Range(21, 40).Count(l => LevelCurve.For(l).HoleCells.Count > 0);
+            Assert.That(shaped, Is.InRange(20, 32), "most, not all, of levels 21-60 are shaped — breathers stay square");
+        }
+
+        [Test]
+        public void NothingIsAuthoredIntoAHole_AndEveryColumnSurvives()
+        {
+            for (int level = 1; level <= LevelCurve.LevelCount; level++)
+            {
+                LevelParameters p = LevelCurve.For(level);
+                if (p.HoleCells.Count == 0)
+                    continue;
+
+                var lists = TileBlockers(p).ToList();
+                lists.Add(("lock", p.LockCells));
+                lists.Add(("tutorial", p.TutorialCells));
+                foreach ((string name, IEnumerable<GridPosition> cells) in lists)
+                    foreach (GridPosition cell in cells)
+                        Assert.That(BoardShapes.Contains(p.HoleCells, cell), Is.False,
+                                    $"level {level}: {name} cell ({cell.X},{cell.Y}) sits in a hole");
+
+                var board = new Board(p.Width, p.Height, TestFactories.Seeded(p.ColorCount), p.HoleCells);
+                for (int x = 0; x < p.Width; x++)
+                    Assert.That(board.FloorY(x), Is.GreaterThanOrEqualTo(0), $"level {level}: column {x} is all holes");
+            }
+        }
+
+        [Test]
+        public void TheJellyGoal_IsExactlyTheJellyTheBoardCanHold()
+        {
+            // GameManager builds its grid with the same helper; if a hole in a jelly
+            // row were still counted, the level could never be won.
+            for (int level = 1; level <= LevelCurve.LevelCount; level++)
+            {
+                LevelParameters p = LevelCurve.For(level);
+                if (p.JellyRows == 0)
+                    continue;
+
+                JellyGrid grid = JellyGrid.BottomRows(p.Width, p.Height, p.JellyRows, p.JellyLayers, p.HoleCells);
+                Objective goal = p.Objectives.Single(o => o.Type == ObjectiveType.ClearJelly);
+                Assert.That(goal.TargetAmount, Is.EqualTo(grid.TotalRemaining), $"level {level}");
+            }
+        }
+
+        [Test]
+        public void EveryShapedLevel_DealsAPlayableBoard([Range(0, 4)] int seed)
+        {
+            for (int level = 21; level <= 60; level++)
+            {
+                LevelParameters p = LevelCurve.For(level);
+                if (p.HoleCells.Count == 0)
+                    continue;
+
+                var board = new Board(p.Width, p.Height, TestFactories.Seeded(p.ColorCount, seed), p.HoleCells);
+                board.SetSquaresLive(true);
+                if (!board.HasPossibleMove())
+                    board.Shuffle(new SystemRandom(seed));
+
+                Assert.That(board.HasPossibleMove(), Is.True, $"level {level}, seed {seed}");
+                Assert.That(board.FindMatches(), Is.Empty, $"level {level}, seed {seed}");
+            }
+        }
+}
 }

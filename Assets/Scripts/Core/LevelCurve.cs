@@ -65,6 +65,9 @@ namespace Match3.Core
         /// <summary>Cells starting as mystery eggs. Chapter 6 onwards.</summary>
         public IReadOnlyList<GridPosition> EggCells { get; }
 
+        /// <summary>Cells cut out of the board (empty = a plain rectangle). See <see cref="BoardShapes"/>.</summary>
+        public IReadOnlyList<GridPosition> HoleCells { get; }
+
         public LevelParameters(int width, int height, int colorCount, int movesLimit,
                                IReadOnlyList<Objective> objectives, IReadOnlyList<int> starScores,
                                int jellyRows = 0, int jellyLayers = 1,
@@ -77,7 +80,8 @@ namespace Match3.Core
                                int bombCount = 0, int bombTimerMoves = 9,
                                string tutorialText = null,
                                IReadOnlyList<GridPosition> tutorialCells = null,
-                               IReadOnlyList<GridPosition> eggCells = null)
+                               IReadOnlyList<GridPosition> eggCells = null,
+                               IReadOnlyList<GridPosition> holeCells = null)
         {
             Width = width;
             Height = height;
@@ -98,6 +102,7 @@ namespace Match3.Core
             TutorialText = tutorialText ?? string.Empty;
             TutorialCells = tutorialCells ?? Array.Empty<GridPosition>();
             EggCells = eggCells ?? Array.Empty<GridPosition>();
+            HoleCells = holeCells ?? Array.Empty<GridPosition>();
         }
     }
 
@@ -200,8 +205,18 @@ namespace Match3.Core
                 jellyRows = 2;
                 jellyLayers = 1;
             }
+            // Chapters 2-3 (levels 21-60) are the shaped-board chapters — the only
+            // ones free to take holes: chapter 1 is frozen as the original curve and
+            // chapters 4-6 have frozen blocker layouts.
+            IReadOnlyList<GridPosition> holeCells = ShapeFor(chapter, cl);
+
+            // The jelly goal is counted off the very grid the game builds, so a hole
+            // in a jelly row can never leave an unclearable layer on the objective.
             if (jellyRows > 0)
-                objectives.Add(new Objective(ObjectiveType.ClearJelly, 0, jellyRows * 8 * jellyLayers));
+            {
+                int jellyLayersTotal = JellyGrid.BottomRows(8, 8, jellyRows, jellyLayers, holeCells).TotalRemaining;
+                objectives.Add(new Objective(ObjectiveType.ClearJelly, 0, jellyLayersTotal));
+            }
 
             int oneStar = 400 + cl * 100 + chapter * 1100;
             var starScores = new[] { oneStar, oneStar * 3 / 2, oneStar * 2 };
@@ -212,7 +227,39 @@ namespace Match3.Core
             return new LevelParameters(8, 8, colorCount, movesLimit, objectives, starScores,
                                        jellyRows, jellyLayers, lockCells, chocolateCells, ingredientCount,
                                        frostingCells, swirlCells, fountainCells, bombCount, bombTimer,
-                                       tutorialText, tutorialCells, eggCells);
+                                       tutorialText, tutorialCells, eggCells, holeCells);
+        }
+
+        /// <summary>
+        /// The board shape for each level of the two shaped-board chapters, by
+        /// chapter-level (index 0 = cl 1); null = a plain rectangle. Every third or so
+        /// level stays rectangular as a breather, and each chapter opens on a hole you
+        /// can watch candies fall through. The cuts that eat the bottom rows (heart,
+        /// cross, octagon) sit BEFORE the HARD finale: from cl 8 the floor rows hold
+        /// the jelly, and a hole there would shrink the very goal the label promises
+        /// is the chapter's biggest — so the finale act only cuts above the jelly.
+        /// </summary>
+        private static readonly string[][] Chapter2Shapes =
+        {
+            BoardShapes.CenterHole, null, BoardShapes.Corners, BoardShapes.Waist, null,
+            BoardShapes.Octagon, BoardShapes.Heart, null, BoardShapes.TopGap, BoardShapes.CenterHole,
+            null, BoardShapes.Cross, BoardShapes.Waist, null, BoardShapes.Octagon,
+            null, BoardShapes.Corners, BoardShapes.TopGap, BoardShapes.Waist, BoardShapes.CenterHole,
+        };
+
+        private static readonly string[][] Chapter3Shapes =
+        {
+            BoardShapes.Octagon, null, BoardShapes.TopGap, BoardShapes.Heart, null,
+            BoardShapes.Waist, BoardShapes.Cross, null, BoardShapes.CenterHole, BoardShapes.Octagon,
+            null, BoardShapes.Corners, BoardShapes.Heart, null, BoardShapes.Cross,
+            BoardShapes.TopGap, null, BoardShapes.CenterHole, BoardShapes.TopGap, BoardShapes.Waist,
+        };
+
+        private static IReadOnlyList<GridPosition> ShapeFor(int chapter, int cl)
+        {
+            string[][] table = chapter == 1 ? Chapter2Shapes : chapter == 2 ? Chapter3Shapes : null;
+            string[] picture = table?[cl - 1];
+            return picture == null ? Array.Empty<GridPosition>() : BoardShapes.Parse(picture);
         }
 
         /// <summary>
@@ -371,6 +418,10 @@ namespace Match3.Core
         {
             switch (level)
             {
+                case 21:
+                    // The first shaped board: point at the cells right above the hole.
+                    return ("CANDIES FALL THROUGH GAPS",
+                            new[] { new GridPosition(3, 5), new GridPosition(4, 5) });
                 case 61:
                     return ("MATCH BESIDE THE CAGES", lockCells.ToArray());
                 case 66:

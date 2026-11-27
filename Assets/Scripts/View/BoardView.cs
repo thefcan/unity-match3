@@ -123,7 +123,16 @@ namespace Match3.View
         // The Stitch design sinks the board into a rounded container. One sliced
         // sprite behind everything (order -20) — zero per-frame cost.
 
+        // A SHAPED board swaps the sliced card for a silhouette painted to its outline
+        // (BoardShapeArtist): same tint, same frame margin, holes see through to the
+        // background — so a hole reads as "not board", never as an empty cell.
+
         private SpriteRenderer _backdrop;
+        private Sprite _roundCard;
+        private Texture2D _shapeTexture;
+
+        private const float BackdropMargin = 0.35f; // cells of frame around the candies
+        private const int ShapePixelsPerCell = 48;
 
         private void BuildBackdrop(Board board)
         {
@@ -132,18 +141,56 @@ namespace Match3.View
                 var go = new GameObject("BoardBackdrop");
                 go.transform.SetParent(transform, false);
                 _backdrop = go.AddComponent<SpriteRenderer>();
-                _backdrop.sprite = Resources.Load<Sprite>("UI/ui_round"); // FullRect + 48px border → sliced-safe
-                _backdrop.drawMode = SpriteDrawMode.Sliced;
+                _roundCard = Resources.Load<Sprite>("UI/ui_round"); // FullRect + 48px border → sliced-safe
                 _backdrop.sortingOrder = -20; // under tiles (0), jelly (-1) and cages (+1)
             }
 
-            if (_backdrop.sprite == null)
-                return;
-
+            ReleaseShapeSprite();
             Color card = Match3.UI.UiTheme.ThemeCard; // re-tinted per level on restart
             _backdrop.color = new Color(card.r, card.g, card.b, 0.55f);
-            _backdrop.size = new Vector2(board.Width + 0.7f, board.Height + 0.7f) * cellSize;
             _backdrop.transform.localPosition = Vector3.zero;
+
+            if (board.HasHoles)
+            {
+                bool[,] mask = BoardShapeArtist.PlayableMask(board);
+                (int width, int height) = BoardShapeArtist.SizeFor(board.Width, board.Height,
+                                                                   ShapePixelsPerCell, BackdropMargin);
+                _shapeTexture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+                {
+                    name = "BoardShape",
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear,
+                };
+                _shapeTexture.LoadRawTextureData(
+                    BoardShapeArtist.RenderBackdrop(mask, ShapePixelsPerCell, BackdropMargin, 0.3f));
+                _shapeTexture.Apply(false, true); // no CPU copy kept
+
+                _backdrop.drawMode = SpriteDrawMode.Simple;
+                _backdrop.sprite = Sprite.Create(_shapeTexture, new Rect(0, 0, width, height),
+                                                 new Vector2(0.5f, 0.5f), ShapePixelsPerCell / cellSize);
+                return;
+            }
+
+            _backdrop.sprite = _roundCard;
+            if (_backdrop.sprite == null)
+                return;
+            _backdrop.drawMode = SpriteDrawMode.Sliced;
+            _backdrop.size = new Vector2(board.Width + 2f * BackdropMargin, board.Height + 2f * BackdropMargin) * cellSize;
+        }
+
+        private void OnDestroy() => ReleaseShapeSprite(); // runtime textures outlive the scene otherwise
+
+        private void ReleaseShapeSprite()
+        {
+            if (_shapeTexture == null)
+                return;
+            if (_backdrop != null && _backdrop.sprite != null && _backdrop.sprite.texture == _shapeTexture)
+            {
+                Destroy(_backdrop.sprite);
+                _backdrop.sprite = null;
+            }
+            Destroy(_shapeTexture);
+            _shapeTexture = null;
         }
 
         // ---- Jelly overlay -----------------------------------------------------------
@@ -652,7 +699,7 @@ namespace Match3.View
                 Mathf.RoundToInt((world.x - origin.x) / cellSize),
                 Mathf.RoundToInt((world.y - origin.y) / cellSize));
 
-            return _board.IsInside(pos) ? pos : (GridPosition?)null;
+            return _board.IsPlayable(pos) ? pos : (GridPosition?)null; // a hole is off-board for input
         }
 
         /// <summary>
@@ -1129,8 +1176,11 @@ namespace Match3.View
         private bool IsCoveredByBlocker(GridPosition cell)
         {
             for (int y = cell.Y + 1; y < _board.Height; y++)
-                if (_board.IsImmobile(new GridPosition(cell.X, y)))
+            {
+                var above = new GridPosition(cell.X, y);
+                if (!_board.IsHole(above) && _board.IsImmobile(above)) // candies DO fall through holes
                     return true;
+            }
             return false;
         }
 

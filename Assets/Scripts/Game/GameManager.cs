@@ -364,7 +364,8 @@ namespace Match3.Game
                 // every index must have a colour (and candy sprites) to render.
                 int colorCount = Mathf.Clamp(LevelDefinition.colorCount, 3, levelConfig.ColorCount);
                 var factory = new TileFactory(colorCount, _random);
-                Board = new Board(LevelDefinition.width, LevelDefinition.height, factory);
+                GridPosition[] holes = LevelDefinition.ToHoles();
+                Board = new Board(LevelDefinition.width, LevelDefinition.height, factory, holes);
                 Board.SetSquaresLive(true); // full resolver honors 2x2s — hints/shuffle must too
                 Resolver = new CascadeResolver(LevelDefinition.ToScoreConfig(), factory, _random);
 
@@ -378,7 +379,7 @@ namespace Match3.Game
                 Objectives = new ObjectiveTracker(LevelDefinition.ToObjectives());
                 Jelly = LevelDefinition.jellyRows > 0
                     ? JellyGrid.BottomRows(LevelDefinition.width, LevelDefinition.height,
-                                           LevelDefinition.jellyRows, LevelDefinition.jellyLayers)
+                                           LevelDefinition.jellyRows, LevelDefinition.jellyLayers, holes)
                     : null;
                 Resolver.AttachJelly(Jelly);
 
@@ -388,7 +389,7 @@ namespace Match3.Game
                 foreach (Vector2Int cell in LevelDefinition.chocolateCells ?? Array.Empty<Vector2Int>())
                 {
                     var pos = new GridPosition(cell.x, cell.y);
-                    if (Board.IsInside(pos))
+                    if (Board.IsPlayable(pos))
                         Board.SetTile(pos, factory.CreateChocolate());
                 }
                 if (LevelDefinition.lockCells is { Length: > 0 })
@@ -401,7 +402,7 @@ namespace Match3.Game
                     foreach (Vector2Int cell in LevelDefinition.lockCells)
                     {
                         var pos = new GridPosition(cell.x, cell.y);
-                        if (Board.IsInside(pos))
+                        if (Board.IsPlayable(pos))
                             lockCells.Add(pos);
                     }
                     Locks = lockCells.Count > 0
@@ -427,7 +428,7 @@ namespace Match3.Game
                     foreach (Vector3Int cell in LevelDefinition.frostingCells)
                     {
                         var pos = new GridPosition(cell.x, cell.y);
-                        if (!Board.IsInside(pos))
+                        if (!Board.IsPlayable(pos))
                             continue;
                         Board.SetTile(pos, factory.CreateFrosting());
                         Frosting.Set(pos, Mathf.Clamp(cell.z, 1, FrostingGrid.MaxLayers));
@@ -438,19 +439,19 @@ namespace Match3.Game
                 foreach (Vector2Int cell in LevelDefinition.swirlCells ?? Array.Empty<Vector2Int>())
                 {
                     var pos = new GridPosition(cell.x, cell.y);
-                    if (Board.IsInside(pos))
+                    if (Board.IsPlayable(pos))
                         Board.SetTile(pos, factory.CreateSwirl());
                 }
                 foreach (Vector2Int cell in LevelDefinition.fountainCells ?? Array.Empty<Vector2Int>())
                 {
                     var pos = new GridPosition(cell.x, cell.y);
-                    if (Board.IsInside(pos))
+                    if (Board.IsPlayable(pos))
                         Board.SetTile(pos, factory.CreateFountain());
                 }
                 foreach (Vector2Int cell in LevelDefinition.eggCells ?? Array.Empty<Vector2Int>())
                 {
                     var pos = new GridPosition(cell.x, cell.y);
-                    if (Board.IsInside(pos))
+                    if (Board.IsPlayable(pos))
                         Board.SetTile(pos, factory.CreateMysteryEgg());
                 }
 

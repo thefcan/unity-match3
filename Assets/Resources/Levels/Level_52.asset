@@ -15,8 +15,12 @@ MonoBehaviour:
   width: 8
   height: 8
   colorCount: 5
+  holeCells:
+  - {x: 0, y: 7}
+  - {x: 7, y: 7}
+  - {x: 0, y: 0}
+  - {x: 7, y: 0}
   movesLimit: 19
-  movesBonusPoints: 30
   objectives:
   - type: 1
     colorIndex: 1
@@ -29,7 +33,7 @@ MonoBehaviour:
     amount: 3860
   - type: 2
     colorIndex: 0
-    amount: 16
+    amount: 14
   jellyRows: 2
   jellyLayers: 1
   lockCells: []

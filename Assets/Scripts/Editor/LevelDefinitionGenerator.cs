@@ -38,6 +38,7 @@ namespace Match3.EditorTools
 
                 level.width = parameters.Width;
                 level.height = parameters.Height;
+                level.holeCells = parameters.HoleCells.Select(c => new Vector2Int(c.X, c.Y)).ToArray();
                 level.colorCount = parameters.ColorCount;
                 level.movesLimit = parameters.MovesLimit;
                 level.objectives = parameters.Objectives

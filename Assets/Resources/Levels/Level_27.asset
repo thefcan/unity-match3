@@ -15,8 +15,24 @@ MonoBehaviour:
   width: 8
   height: 8
   colorCount: 5
+  holeCells:
+  - {x: 0, y: 7}
+  - {x: 3, y: 7}
+  - {x: 4, y: 7}
+  - {x: 7, y: 7}
+  - {x: 0, y: 2}
+  - {x: 7, y: 2}
+  - {x: 0, y: 1}
+  - {x: 1, y: 1}
+  - {x: 6, y: 1}
+  - {x: 7, y: 1}
+  - {x: 0, y: 0}
+  - {x: 1, y: 0}
+  - {x: 2, y: 0}
+  - {x: 5, y: 0}
+  - {x: 6, y: 0}
+  - {x: 7, y: 0}
   movesLimit: 22
-  movesBonusPoints: 30
   objectives:
   - type: 1
     colorIndex: 0

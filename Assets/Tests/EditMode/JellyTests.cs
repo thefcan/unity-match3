@@ -182,7 +182,10 @@ namespace Match3.Tests
                 Assert.That(parameters.JellyRows, Is.GreaterThan(0), $"level {level} should have jelly");
 
                 Objective jellyObjective = parameters.Objectives.Single(o => o.Type == ObjectiveType.ClearJelly);
-                int totalLayers = parameters.JellyRows * parameters.Width * parameters.JellyLayers;
+                int totalLayers = JellyGrid.BottomRows(parameters.Width, parameters.Height, parameters.JellyRows,
+                                                       parameters.JellyLayers, parameters.HoleCells).TotalRemaining;
+                Assert.That(totalLayers, Is.EqualTo(parameters.JellyRows * parameters.Width * parameters.JellyLayers),
+                    "chapter 1 is rectangular, so every jelly row is a full row");
                 Assert.That(jellyObjective.TargetAmount, Is.EqualTo(totalLayers),
                     "the objective must demand exactly the jelly on the board");
             }

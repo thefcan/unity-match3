@@ -15,6 +15,14 @@ namespace Match3.Core
     /// Coordinate system: x = column (0 = left), y = row (0 = BOTTOM). Gravity moves
     /// tiles towards y = 0; new tiles spawn above the top row (y = Height - 1).
     ///
+    /// Shaped boards: a HOLE is a cell that is not part of the board at all. It stays
+    /// inside the Width x Height rectangle (so every scan and the indexer keep
+    /// working) but it is permanently empty: nothing fills it, nothing is swapped
+    /// into it, and a null there breaks runs and squares exactly like any gap.
+    /// Gravity passes STRAIGHT THROUGH a hole — a candy above it lands on the next
+    /// playable cell below, the genre's convention — which is why holes are
+    /// immobile for swaps and shuffles but never act as a floor.
+    ///
     /// C# note for Java readers: <c>Tile?</c> is a nullable VALUE type — conceptually
     /// like Optional&lt;Tile&gt;, but built into the type system. An empty cell is
     /// represented by null; the compiler forces a .HasValue / pattern-match check
@@ -24,7 +32,11 @@ namespace Match3.Core
     {
         private const int MinMatchLength = 3;
 
+        /// <summary>The <see cref="FromLayout"/> value for a hole (-1 is an empty playable cell).</summary>
+        public const int HoleCell = -2;
+
         private readonly Tile?[,] _tiles;
+        private readonly bool[,] _holes; // null => rectangular board
         private readonly TileFactory _factory;
         private LockGrid _locks; // null => level has no locks
 
@@ -36,11 +48,21 @@ namespace Match3.Core
         /// pre-existing matches (so the player always starts on a stable board).
         /// </summary>
         public Board(int width, int height, TileFactory factory)
-            : this(width, height, factory, fill: true)
+            : this(width, height, factory, null, fill: true)
         {
         }
 
-        private Board(int width, int height, TileFactory factory, bool fill)
+        /// <summary>
+        /// A shaped board: the same no-starting-match fill, with <paramref name="holes"/>
+        /// cut out of the rectangle. Holes outside the rectangle are ignored; null or
+        /// empty means a plain rectangle.
+        /// </summary>
+        public Board(int width, int height, TileFactory factory, IEnumerable<GridPosition> holes)
+            : this(width, height, factory, holes, fill: true)
+        {
+        }
+
+        private Board(int width, int height, TileFactory factory, IEnumerable<GridPosition> holes, bool fill)
         {
             if (width < MinMatchLength || height < MinMatchLength)
                 throw new ArgumentOutOfRangeException(
@@ -50,6 +72,7 @@ namespace Match3.Core
             Width = width;
             Height = height;
             _tiles = new Tile?[width, height];
+            _holes = BuildHoleMask(width, height, holes);
 
             if (fill)
             {
@@ -69,7 +92,14 @@ namespace Match3.Core
         {
             int height = layout.GetLength(0);
             int width = layout.GetLength(1);
-            var board = new Board(width, height, factory, fill: false);
+
+            var holes = new List<GridPosition>();
+            for (int row = 0; row < height; row++)
+                for (int col = 0; col < width; col++)
+                    if (layout[row, col] == HoleCell)
+                        holes.Add(new GridPosition(col, height - 1 - row));
+
+            var board = new Board(width, height, factory, holes, fill: false);
 
             for (int row = 0; row < height; row++)
             {
@@ -82,6 +112,22 @@ namespace Match3.Core
             }
 
             return board;
+        }
+
+        private static bool[,] BuildHoleMask(int width, int height, IEnumerable<GridPosition> holes)
+        {
+            if (holes == null)
+                return null;
+
+            bool[,] mask = null;
+            foreach (GridPosition hole in holes)
+            {
+                if (hole.X < 0 || hole.X >= width || hole.Y < 0 || hole.Y >= height)
+                    continue;
+                mask ??= new bool[width, height];
+                mask[hole.X, hole.Y] = true;
+            }
+            return mask;
         }
 
         /// <summary>Indexer — C#'s syntax for Java-style get(pos): board[pos] instead of board.getTile(pos).</summary>
@@ -98,6 +144,39 @@ namespace Match3.Core
         public bool IsInside(GridPosition pos) =>
             pos.X >= 0 && pos.X < Width && pos.Y >= 0 && pos.Y < Height;
 
+        /// <summary>True when the board has at least one hole (it is not a plain rectangle).</summary>
+        public bool HasHoles => _holes != null;
+
+        /// <summary>True for a cell cut out of the board. Off-board positions are not holes.</summary>
+        public bool IsHole(GridPosition pos) => _holes != null && IsInside(pos) && _holes[pos.X, pos.Y];
+
+        /// <summary>Inside the rectangle AND part of the board — where a candy can ever be.</summary>
+        public bool IsPlayable(GridPosition pos) => IsInside(pos) && !IsHole(pos);
+
+        /// <summary>
+        /// The lowest playable row of a column — where ingredients leave the board.
+        /// -1 for a column that is all holes.
+        /// </summary>
+        public int FloorY(int x)
+        {
+            for (int y = 0; y < Height; y++)
+                if (!IsHole(new GridPosition(x, y)))
+                    return y;
+            return -1;
+        }
+
+        /// <summary>The highest playable row of a column (-1 when it is all holes).</summary>
+        public int TopY(int x)
+        {
+            for (int y = Height - 1; y >= 0; y--)
+                if (!IsHole(new GridPosition(x, y)))
+                    return y;
+            return -1;
+        }
+
+        /// <summary>True when the cell is its column's exit row (see <see cref="FloorY"/>).</summary>
+        public bool IsFloor(GridPosition pos) => IsPlayable(pos) && pos.Y == FloorY(pos.X);
+
         /// <summary>
         /// Attaches the level's lock layer. The board consults it ONLY for mobility
         /// (gravity, shuffle, move search); BREAKING locks is the resolver's job —
@@ -109,13 +188,16 @@ namespace Match3.Core
         }
 
         /// <summary>
-        /// True when the cell can neither move nor be swapped: a locked candy, or a
-        /// planted blocker (chocolate, frosting, a fountain). Immobile cells act as
-        /// floors for gravity and are pinned through shuffles. Swirls are deliberately
-        /// NOT here — they fall and slide like candy.
+        /// True when the cell can neither move nor be swapped: a locked candy, a
+        /// planted blocker (chocolate, frosting, a fountain) or a hole. Immobile cells
+        /// are pinned through shuffles and never offered as a move; blockers also act
+        /// as floors for gravity — holes do NOT (<see cref="ApplyGravity"/> checks
+        /// them first). Swirls are deliberately NOT here — they fall like candy.
         /// </summary>
         public bool IsImmobile(GridPosition pos)
         {
+            if (IsHole(pos))
+                return true;
             if (_locks != null && _locks.HasLock(pos))
                 return true;
             return IsInside(pos) && _tiles[pos.X, pos.Y] is { } tile &&
@@ -132,6 +214,8 @@ namespace Match3.Core
         {
             if (!IsInside(a) || !IsInside(b))
                 throw new ArgumentOutOfRangeException($"Swap positions {a}/{b} must be on the board.");
+            if (IsHole(a) || IsHole(b))
+                throw new InvalidOperationException($"Cannot swap into a hole ({a}/{b}).");
 
             (_tiles[a.X, a.Y], _tiles[b.X, b.Y]) = (_tiles[b.X, b.Y], _tiles[a.X, a.Y]); // tuple swap, no temp
         }
@@ -348,13 +432,16 @@ namespace Match3.Core
             return null;
         }
 
-        /// <summary>A movable ingredient sitting on the bottom row, if there is one.</summary>
+        /// <summary>A movable ingredient sitting on its column's exit row, if there is one.</summary>
         private GridPosition? FirstFloorIngredient()
         {
             for (int x = 0; x < Width; x++)
             {
-                var pos = new GridPosition(x, 0);
-                if (_tiles[x, 0] is { } tile && tile.Kind == TileKind.Ingredient && !IsImmobile(pos))
+                int floor = FloorY(x);
+                if (floor < 0)
+                    continue;
+                var pos = new GridPosition(x, floor);
+                if (_tiles[x, floor] is { } tile && tile.Kind == TileKind.Ingredient && !IsImmobile(pos))
                     return pos;
             }
             return null;
@@ -471,6 +558,8 @@ namespace Match3.Core
         {
             if (!IsInside(pos))
                 throw new ArgumentOutOfRangeException(nameof(pos), $"{pos} is outside the {Width}x{Height} board.");
+            if (IsHole(pos))
+                throw new InvalidOperationException($"{pos} is a hole; nothing can be placed there.");
             _tiles[pos.X, pos.Y] = tile;
         }
 
@@ -496,15 +585,20 @@ namespace Match3.Core
 
             for (int x = 0; x < Width; x++)
             {
-                int writeY = 0; // lowest cell not yet settled in this column
+                int writeY = NextSlot(x, 0); // lowest cell not yet settled in this column
                 for (int y = 0; y < Height; y++)
                 {
+                    // Holes are neither source nor target: a candy above one falls
+                    // straight through to the next playable cell below.
+                    if (IsHole(new GridPosition(x, y)))
+                        continue;
+
                     // Immobile cells (locked candy, chocolate) are FLOORS: they never
                     // move, and nothing above them may fall past — the column's
                     // compaction restarts just above them.
                     if (IsImmobile(new GridPosition(x, y)))
                     {
-                        writeY = y + 1;
+                        writeY = NextSlot(x, y + 1);
                         continue;
                     }
 
@@ -517,12 +611,21 @@ namespace Match3.Core
                             _tiles[x, y] = null;
                             falls.Add(new TileFall(tile, new GridPosition(x, y), new GridPosition(x, writeY)));
                         }
-                        writeY++;
+                        writeY = NextSlot(x, writeY + 1);
                     }
                 }
             }
 
             return falls;
+        }
+
+        /// <summary>The first non-hole row at or above <paramref name="fromY"/> in column x (Height if none).</summary>
+        private int NextSlot(int x, int fromY)
+        {
+            int y = fromY;
+            while (y < Height && _holes != null && _holes[x, y])
+                y++;
+            return y;
         }
 
         /// <summary>
@@ -540,7 +643,7 @@ namespace Match3.Core
                 int spawnHeight = 1; // first new tile in a column starts 1 row above the top
                 for (int y = 0; y < Height; y++)
                 {
-                    if (_tiles[x, y] == null)
+                    if (_tiles[x, y] == null && !(_holes != null && _holes[x, y]))
                     {
                         Tile tile = _factory.Create();
                         _tiles[x, y] = tile;
@@ -579,6 +682,9 @@ namespace Match3.Core
             {
                 for (int x = 0; x < Width; x++)
                 {
+                    if (_holes != null && _holes[x, y])
+                        continue; // stays null forever — and null breaks every run below
+
                     excluded.Clear();
 
                     if (x >= 2 && SameColor(x - 1, y, x - 2, y))

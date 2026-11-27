@@ -188,7 +188,7 @@ namespace Match3.Core
         public ResolutionResult ResolveHammer(Board board, GridPosition target)
         {
             if (board == null) throw new ArgumentNullException(nameof(board));
-            if (!board.IsInside(target))
+            if (!board.IsPlayable(target)) // off the board, or a hole: nothing to smash
                 return new ResolutionResult(Array.Empty<CascadeStep>());
             return ResolveInternal(board, null, null, hammer: target);
         }
@@ -634,11 +634,15 @@ namespace Match3.Core
                     }
                 }
 
-                // ---- 2e. Ingredients standing on the bottom row exit this wave ---------
+                // ---- 2e. Ingredients standing on their column's floor exit this wave ----
+                // (the floor is row 0 unless a hole cuts the column's bottom away)
                 var ingredientExits = new List<IngredientExit>();
                 for (int x = 0; x < board.Width; x++)
                 {
-                    var pos = new GridPosition(x, 0);
+                    int floor = board.FloorY(x);
+                    if (floor < 0)
+                        continue;
+                    var pos = new GridPosition(x, floor);
                     if (board[pos] is { } t && t.Kind == TileKind.Ingredient)
                         ingredientExits.Add(new IngredientExit(t, pos));
                 }
@@ -771,7 +775,7 @@ namespace Match3.Core
 
             var candidates = new List<int>();
             for (int i = 0; i < spawns.Count; i++)
-                if (spawns[i].Position.Y == board.Height - 1)
+                if (spawns[i].Position.Y == board.TopY(spawns[i].Position.X))
                     candidates.Add(i);
             if (candidates.Count == 0)
                 for (int i = 0; i < spawns.Count; i++)
@@ -800,7 +804,7 @@ namespace Match3.Core
 
             var candidates = new List<int>();
             for (int i = 0; i < spawns.Count; i++)
-                if (spawns[i].Position.Y == board.Height - 1 && spawns[i].Tile.Kind == TileKind.Normal)
+                if (spawns[i].Position.Y == board.TopY(spawns[i].Position.X) && spawns[i].Tile.Kind == TileKind.Normal)
                     candidates.Add(i);
             if (candidates.Count == 0)
                 for (int i = 0; i < spawns.Count; i++)
@@ -862,8 +866,11 @@ namespace Match3.Core
         private static bool HasBottomIngredient(Board board)
         {
             for (int x = 0; x < board.Width; x++)
-                if (board[new GridPosition(x, 0)] is { } tile && tile.Kind == TileKind.Ingredient)
+            {
+                int floor = board.FloorY(x);
+                if (floor >= 0 && board[new GridPosition(x, floor)] is { } tile && tile.Kind == TileKind.Ingredient)
                     return true;
+            }
             return false;
         }
 

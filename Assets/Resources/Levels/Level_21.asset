@@ -15,8 +15,12 @@ MonoBehaviour:
   width: 8
   height: 8
   colorCount: 5
+  holeCells:
+  - {x: 3, y: 4}
+  - {x: 4, y: 4}
+  - {x: 3, y: 3}
+  - {x: 4, y: 3}
   movesLimit: 23
-  movesBonusPoints: 30
   objectives:
   - type: 1
     colorIndex: 4
@@ -32,8 +36,10 @@ MonoBehaviour:
   eggCells: []
   bombCount: 0
   bombTimerMoves: 9
-  tutorialText: 
-  tutorialCells: []
+  tutorialText: CANDIES FALL THROUGH GAPS
+  tutorialCells:
+  - {x: 3, y: 5}
+  - {x: 4, y: 5}
   starScores: 4006000060090000800c0000
   pointsPerTile: 10
   cascadeMultiplierStep: 1

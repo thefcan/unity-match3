@@ -11,7 +11,7 @@ chapters with more than a dozen blocker and special-candy mechanics, a meta econ
 save and an endless time-attack mode with an online leaderboard — built as an
 **architecture exercise first and a game second**. Every rule of the game lives in
 an engine-free C# assembly that the compiler forbids from touching `UnityEngine`;
-Unity only draws, animates and forwards input. That split is what lets **662 rule
+Unity only draws, animates and forwards input. That split is what lets **710 rule
 tests run in about four seconds with no Unity installed**, on every push.
 
 <p align="center">
@@ -219,6 +219,15 @@ leaderboard.
   has to move if the curve does). Crossing **5 moves left** gets a call-out, and
   the fail card says what was **still needed** ("33 yellow candies · 45 jelly"),
   not just the score.
+- **Shaped boards:** 28 of levels 21-60 are cut into hearts, octagons, crosses,
+  waists and boards with a hole in the middle (chapter 1 stays the original
+  rectangle; the blocker chapters keep their frozen layouts). A hole is a cell that
+  is simply not part of the board: never filled, never swapped into, a run stops at
+  it — and gravity passes **straight through** it, the genre's convention, so a
+  refill above a gap lands on the far side. The board's backdrop is painted to the
+  outline at runtime, so a hole reads as background, never as an empty cell. One
+  property test plays forty real moves with the full resolver on every shape and
+  checks after each that every hole is still empty and every other cell is full.
 - **Tutorial overlays:** each act opener dims the board once, rings the mechanic's
   cells in pulsing gold and says one short line ("A 2X2 MAKES A FISH"); the first
   tap dismisses it.
@@ -489,7 +498,7 @@ Everything visual/audible ships generated, and can be regenerated inside Unity:
 
 ## Testing
 
-**662 EditMode tests, all green** — the core is tested without ever opening a scene:
+**710 EditMode tests, all green** — the core is tested without ever opening a scene:
 
 ```
 Assets/Tests/EditMode/
@@ -518,7 +527,11 @@ Assets/Tests/EditMode/
 ├── LevelIntroTests.cs            hard-level labels pinned to measured load per move; goal
 │                                 and "still needed" wording; the 5-moves-left crossing
 ├── LevelAuthoringTests.cs        campaign-wide invariants: every authored cell inside its
-│                                 board, no two blockers on one cell, star bars in order
+│                                 board, no two blockers on one cell, star bars in order,
+│                                 nothing authored into a hole, jelly goals = holdable jelly
+├── ShapedBoardTests.cs           holes: fill, refill, pass-through gravity, swaps, hints,
+│                                 shuffles, beams, ingredient floors, forty-move play test
+├── BoardShapeArtistTests.cs      the shaped backdrop: clear holes, solid cells, round corners
 ├── Chapter5Tests.cs              level 81-100 landmarks, tutorial lines, 1-80 bit-identical
 ├── Chapter6Tests.cs              level 101-120 egg acts, jelly encore, 1-100 landmark pins
 ├── EggTests.cs                   mystery-egg hatching: weights, row-major rolls, cage/jelly/
@@ -616,12 +629,11 @@ actually collects: a UGS anonymous player id and nothing else.
 
 ## Scope cuts (deliberate)
 
-Kept out to leave obvious seams to grow from: **non-rectangular boards**,
-**account linking** (cloud identity is anonymous-only for now), and **any form of
-monetization** — no lives, no purchases; the rescue/continue economy is earned,
-never bought. Locks, chocolate, ingredients, the chapter-5 blockers, the chapter-6
-mystery eggs, the booster kit, the candy calendar and the rescues all landed
-through the seams the jelly
-layer established — a state grid or tile kind beside the board, a per-step
+Kept out to leave obvious seams to grow from: **account linking** (cloud identity
+is anonymous-only for now) and **any form of monetization** — no lives, no
+purchases; the rescue/continue economy is earned, never bought. Shaped boards,
+locks, chocolate, ingredients, the chapter-5 blockers, the chapter-6 mystery eggs,
+the booster kit, the candy calendar and the rescues all landed through the seams
+the jelly layer established — a state grid or tile kind beside the board, a per-step
 recording list, an append-only enum — which is exactly how the next mechanic
 should arrive too.

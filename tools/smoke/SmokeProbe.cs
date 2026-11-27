@@ -286,6 +286,7 @@ namespace Match3.UI
             from = default;
             to = default;
             bestEggs = -1;
+            int bestScore = -1;
             for (int x = 0; x < board.Width; x++)
             {
                 for (int y = 0; y < board.Height; y++)
@@ -298,8 +299,12 @@ namespace Match3.UI
                         if (!board.WouldSwapMatch(a, b))
                             continue;
                         int eggs = EggsNear(board, a) + EggsNear(board, b);
-                        if (eggs > bestEggs)
+                        // Eggs first; then, on a shaped board, a move BELOW a hole — the
+                        // candies above it must then drop through, which is the shot.
+                        int score = eggs * 10 + (HoleAbove(board, a) || HoleAbove(board, b) ? 1 : 0);
+                        if (score > bestScore)
                         {
+                            bestScore = score;
                             bestEggs = eggs;
                             from = a;
                             to = b;
@@ -308,6 +313,14 @@ namespace Match3.UI
                 }
             }
             return bestEggs >= 0;
+        }
+
+        private static bool HoleAbove(Board board, GridPosition cell)
+        {
+            for (int y = cell.Y + 1; y < board.Height; y++)
+                if (board.IsHole(new GridPosition(cell.X, y)))
+                    return true;
+            return false;
         }
 
         private static int EggsNear(Board board, GridPosition centre)

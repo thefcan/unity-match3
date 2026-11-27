@@ -15,8 +15,8 @@ MonoBehaviour:
   width: 8
   height: 8
   colorCount: 5
+  holeCells: []
   movesLimit: 22
-  movesBonusPoints: 30
   objectives:
   - type: 1
     colorIndex: 0

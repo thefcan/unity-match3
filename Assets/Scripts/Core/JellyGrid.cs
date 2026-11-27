@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Match3.Core
 {
@@ -44,6 +45,22 @@ namespace Match3.Core
             for (int y = 0; y < coveredRows; y++)
                 for (int x = 0; x < width; x++)
                     grid.Set(new GridPosition(x, y), layers);
+            return grid;
+        }
+
+        /// <summary>
+        /// <see cref="BottomRows(int,int,int,int)"/> on a shaped board: holes carry no
+        /// jelly (nothing can ever stand there to clear it). The ClearJelly objective
+        /// is sized from this grid's <see cref="TotalRemaining"/>, so the two can't drift.
+        /// </summary>
+        public static JellyGrid BottomRows(int width, int height, int rows, int layers,
+                                           IEnumerable<GridPosition> holes)
+        {
+            JellyGrid grid = BottomRows(width, height, rows, layers);
+            if (holes != null)
+                foreach (GridPosition hole in holes)
+                    if (grid.InBounds(hole))
+                        grid.Set(hole, 0);
             return grid;
         }
 

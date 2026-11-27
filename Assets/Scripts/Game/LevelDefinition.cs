@@ -30,6 +30,9 @@ namespace Match3.Game
         [Min(3)] public int height = 8;
         [Range(3, 5)] public int colorCount = 5;
 
+        [Tooltip("Cells cut out of the board (x = column, y = row from the bottom). Empty = a plain rectangle. Candies fall straight through holes.")]
+        public Vector2Int[] holeCells = Array.Empty<Vector2Int>();
+
         [Header("Moves")]
         [Min(1)] public int movesLimit = 20;
 
@@ -89,6 +92,10 @@ namespace Match3.Game
                 .Select(spec => new Objective(spec.type, spec.colorIndex, Math.Max(1, spec.amount)))
                 .ToArray();
         }
+
+        /// <summary>The hole list in Core terms (out-of-range cells are dropped by Board itself).</summary>
+        public GridPosition[] ToHoles() =>
+            (holeCells ?? Array.Empty<Vector2Int>()).Select(c => new GridPosition(c.x, c.y)).ToArray();
 
         public ScoreConfig ToScoreConfig() => new ScoreConfig(pointsPerTile, cascadeMultiplierStep);
     }

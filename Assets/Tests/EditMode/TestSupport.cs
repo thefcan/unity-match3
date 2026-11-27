@@ -16,6 +16,7 @@ namespace Match3.Tests
         public const int D = 3;
         public const int E = 4;
         public const int _ = -1; // empty cell
+        public const int X = Board.HoleCell; // a cell cut out of the board
     }
 
     /// <summary>
