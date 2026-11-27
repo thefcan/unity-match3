@@ -139,7 +139,7 @@ namespace Match3.UI
                 if (chipGo.TryGetComponent(out Image pill))
                     pill.color = UiTheme.ThemeSlot;
 
-                (Sprite sprite, Color tint) = IconFor(objective);
+                (Sprite sprite, Color tint) = IconFor(objective, SpecialIconColor(tracker));
                 icon.sprite = sprite;
                 icon.color = tint;
 
@@ -175,7 +175,26 @@ namespace Match3.UI
             }
         }
 
-        private (Sprite sprite, Color tint) IconFor(Objective objective)
+        /// <summary>
+        /// A "make N specials" goal counts ANY colour, so its striped/wrapped icon is
+        /// drawn in the first palette colour no collect goal on the level uses — a
+        /// purple stripe beside a "collect purple" chip would read as "purple only".
+        /// </summary>
+        private static int SpecialIconColor(ObjectiveTracker tracker)
+        {
+            for (int color = 0; color < UiTheme.CandyColors.Length; color++)
+            {
+                bool taken = false;
+                for (int i = 0; i < tracker.Count; i++)
+                    if (tracker.At(i).Type == ObjectiveType.CollectColor && tracker.At(i).ColorIndex == color)
+                        taken = true;
+                if (!taken)
+                    return color;
+            }
+            return 0;
+        }
+
+        private (Sprite sprite, Color tint) IconFor(Objective objective, int specialColor)
         {
             switch (objective.Type)
             {
@@ -210,6 +229,19 @@ namespace Match3.UI
                     return egg != null
                         ? (egg, Color.white)
                         : (UiTheme.CircleSprite, new Color(0.94f, 0.9f, 0.8f));
+                }
+                // "Make N specials" chips show the special itself (see SpecialIconColor).
+                case ObjectiveType.MakeStriped:
+                case ObjectiveType.MakeWrapped:
+                case ObjectiveType.MakeColorBomb:
+                {
+                    TileKind kind = objective.Type == ObjectiveType.MakeStriped ? TileKind.StripedH
+                        : objective.Type == ObjectiveType.MakeWrapped ? TileKind.Wrapped
+                        : TileKind.ColorBomb;
+                    Sprite special = _candies != null ? _candies.For(specialColor, kind) : null;
+                    return special != null
+                        ? (special, Color.white)
+                        : (UiTheme.StarSprite, UiTheme.Gold);
                 }
                 default:
                     Sprite candy = _candies != null ? _candies.For(objective.ColorIndex, TileKind.Normal) : null;

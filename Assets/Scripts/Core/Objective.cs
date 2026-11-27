@@ -24,6 +24,12 @@ namespace Match3.Core
         ClearFrosting,
         /// <summary>Crack <see cref="Objective.TargetAmount"/> mystery eggs open (chapter 6).</summary>
         HatchEggs,
+        /// <summary>Make <see cref="Objective.TargetAmount"/> striped candies (a 4-run), any colour.</summary>
+        MakeStriped,
+        /// <summary>Make <see cref="Objective.TargetAmount"/> wrapped candies (an L or T), any colour.</summary>
+        MakeWrapped,
+        /// <summary>Make <see cref="Objective.TargetAmount"/> colour bombs (a 5-run).</summary>
+        MakeColorBomb,
     }
 
     /// <summary>One goal of a level: the type, the colour it applies to (if any), and how much.</summary>

@@ -28,6 +28,9 @@ MonoBehaviour:
   - type: 1
     colorIndex: 0
     amount: 22
+  - type: 8
+    colorIndex: 0
+    amount: 1
   - type: 2
     colorIndex: 0
     amount: 16
@@ -42,7 +45,7 @@ MonoBehaviour:
   eggCells: []
   bombCount: 0
   bombTimerMoves: 9
-  tutorialText: 
+  tutorialText: AN L OR T MAKES IT WRAPPED
   tutorialCells: []
   starScores: c4090000a60e000088130000
   pointsPerTile: 10

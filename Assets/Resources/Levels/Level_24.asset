@@ -25,6 +25,9 @@ MonoBehaviour:
   - type: 1
     colorIndex: 2
     amount: 20
+  - type: 7
+    colorIndex: 0
+    amount: 4
   jellyRows: 0
   jellyLayers: 1
   lockCells: []
@@ -36,7 +39,7 @@ MonoBehaviour:
   eggCells: []
   bombCount: 0
   bombTimerMoves: 9
-  tutorialText: 
+  tutorialText: MATCH 4 FOR A STRIPED CANDY
   tutorialCells: []
   starScores: 6c070000220b0000d80e0000
   pointsPerTile: 10

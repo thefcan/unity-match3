@@ -24,6 +24,9 @@ MonoBehaviour:
   - type: 1
     colorIndex: 1
     amount: 23
+  - type: 9
+    colorIndex: 0
+    amount: 1
   - type: 2
     colorIndex: 0
     amount: 16
@@ -38,7 +41,7 @@ MonoBehaviour:
   eggCells: []
   bombCount: 0
   bombTimerMoves: 9
-  tutorialText: 
+  tutorialText: MATCH 5 FOR A COLOUR BOMB
   tutorialCells: []
   starScores: 280a00003c0f000050140000
   pointsPerTile: 10

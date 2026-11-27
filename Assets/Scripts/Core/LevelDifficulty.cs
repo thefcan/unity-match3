@@ -91,6 +91,9 @@ namespace Match3.Core
                 case ObjectiveType.CollectIngredients: return $"Bring down {n} {Plural(n, "ingredient")}";
                 case ObjectiveType.ClearFrosting: return $"Peel {n} frosting {Plural(n, "layer")}";
                 case ObjectiveType.HatchEggs: return $"Hatch {n} mystery {Plural(n, "egg")}";
+                case ObjectiveType.MakeStriped: return $"Make {n} striped {Plural(n, "candy", "candies")}";
+                case ObjectiveType.MakeWrapped: return $"Make {n} wrapped {Plural(n, "candy", "candies")}";
+                case ObjectiveType.MakeColorBomb: return $"Make {n} colour {Plural(n, "bomb")}";
                 default: return $"{objective.Type} {n}";
             }
         }
@@ -114,6 +117,9 @@ namespace Match3.Core
                 case ObjectiveType.CollectIngredients: return $"{left} {Plural(left, "ingredient")}";
                 case ObjectiveType.ClearFrosting: return $"{left} frosting {Plural(left, "layer")}";
                 case ObjectiveType.HatchEggs: return $"{left} {Plural(left, "egg")}";
+                case ObjectiveType.MakeStriped: return $"{left} striped";
+                case ObjectiveType.MakeWrapped: return $"{left} wrapped";
+                case ObjectiveType.MakeColorBomb: return $"{left} colour {Plural(left, "bomb")}";
                 default: return $"{left} {objective.Type}";
             }
         }

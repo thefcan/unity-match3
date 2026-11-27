@@ -11,7 +11,7 @@ chapters with more than a dozen blocker and special-candy mechanics, a meta econ
 save and an endless time-attack mode with an online leaderboard — built as an
 **architecture exercise first and a game second**. Every rule of the game lives in
 an engine-free C# assembly that the compiler forbids from touching `UnityEngine`;
-Unity only draws, animates and forwards input. That split is what lets **711 rule
+Unity only draws, animates and forwards input. That split is what lets **724 rule
 tests run in about four seconds with no Unity installed**, on every push.
 
 <p align="center">
@@ -228,6 +228,14 @@ leaderboard.
   outline at runtime, so a hole reads as background, never as an empty cell. One
   property test plays forty real moves with the full resolver on every shape and
   checks after each that every hole is still empty and every other cell is full.
+- **"Make N specials" goals:** levels 24/44 ask for striped candies, 30/50 for
+  wrapped, 31/51 for a colour bomb, each introduced by a one-line tutorial. They
+  count only what the player's shapes mint and land — a bomb+striped conversion
+  that fires in its own wave and the Sugar Crush finale's free stripes don't. The
+  targets aren't guessed: a test runs a longest-run-greedy bot over 60 seeded boards
+  of each level, inside its real move budget and board shape, and requires it to
+  reach the goal on at least 40% of them (it manages 51-90%; the colour bomb sits on
+  rectangular levels because hole-cut boards starve the 5-runs it needs).
 - **Tutorial overlays:** each act opener dims the board once, rings the mechanic's
   cells in pulsing gold and says one short line ("A 2X2 MAKES A FISH"); the first
   tap dismisses it.
@@ -498,7 +506,7 @@ Everything visual/audible ships generated, and can be regenerated inside Unity:
 
 ## Testing
 
-**711 EditMode tests, all green** — the core is tested without ever opening a scene:
+**724 EditMode tests, all green** — the core is tested without ever opening a scene:
 
 ```
 Assets/Tests/EditMode/
@@ -532,6 +540,8 @@ Assets/Tests/EditMode/
 ├── ShapedBoardTests.cs           holes: fill, refill, pass-through gravity, swaps, hints,
 │                                 shuffles, beams, ingredient floors, forty-move play test
 ├── BoardShapeArtistTests.cs      the shaped backdrop: clear holes, solid cells, round corners
+├── SpecialObjectiveTests.cs      make-N-specials goals: what counts, wording, placement, and
+│                                 a greedy bot that must reach each goal on 40%+ of boards
 ├── Chapter5Tests.cs              level 81-100 landmarks, tutorial lines, 1-80 bit-identical
 ├── Chapter6Tests.cs              level 101-120 egg acts, jelly encore, 1-100 landmark pins
 ├── EggTests.cs                   mystery-egg hatching: weights, row-major rolls, cage/jelly/

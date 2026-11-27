@@ -152,6 +152,21 @@ namespace Match3.Core
                     int secondaryColor = (primaryColor + 2) % colorCount;
                     objectives.Add(new Objective(ObjectiveType.CollectColor, secondaryColor, Math.Min(10 + cl, 30) + chapter * 2));
                 }
+                // The shaped-board chapters also ask for SHAPES, the genre's "make N
+                // specials" goal: stripes early, wrapped mid-chapter, one colour bomb
+                // on cl 11 — a rectangular level in both chapters, because a hole-cut
+                // board starves the 5-runs a bomb needs. Targets are pinned by a bot
+                // test (SpecialObjectiveTests): a longest-run-greedy bot must reach
+                // each within the move budget on at least 40% of seeded boards; a
+                // player who hunts for shapes does better. Chapter 2 introduces
+                // wrapped at ONE; chapter 3 asks for two.
+                bool specialChapter = chapter == 1 || chapter == 2;
+                if (specialChapter && cl == 4)
+                    objectives.Add(new Objective(ObjectiveType.MakeStriped, 0, 3 + chapter));
+                if (specialChapter && cl == 10)
+                    objectives.Add(new Objective(ObjectiveType.MakeWrapped, 0, chapter));
+                if (specialChapter && cl == 11)
+                    objectives.Add(new Objective(ObjectiveType.MakeColorBomb, 0, 1));
                 if (cl % 3 == 0)
                     objectives.Add(new Objective(ObjectiveType.Score, 0, scoreTarget));
             }
@@ -422,6 +437,12 @@ namespace Match3.Core
                     // The first shaped board: point at the cells right above the hole.
                     return ("CANDIES FALL THROUGH GAPS",
                             new[] { new GridPosition(3, 5), new GridPosition(4, 5) });
+                case 24:
+                    return ("MATCH 4 FOR A STRIPED CANDY", Array.Empty<GridPosition>());
+                case 30:
+                    return ("AN L OR T MAKES IT WRAPPED", Array.Empty<GridPosition>());
+                case 31:
+                    return ("MATCH 5 FOR A COLOUR BOMB", Array.Empty<GridPosition>());
                 case 61:
                     return ("MATCH BESIDE THE CAGES", lockCells.ToArray());
                 case 66:

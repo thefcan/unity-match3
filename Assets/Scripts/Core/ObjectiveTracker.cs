@@ -50,6 +50,18 @@ namespace Match3.Core
             }
         }
 
+        /// <summary>True when minting <paramref name="kind"/> advances a goal of <paramref name="type"/>.</summary>
+        public static bool MakesFor(ObjectiveType type, TileKind kind)
+        {
+            switch (type)
+            {
+                case ObjectiveType.MakeStriped: return kind == TileKind.StripedH || kind == TileKind.StripedV;
+                case ObjectiveType.MakeWrapped: return kind == TileKind.Wrapped;
+                case ObjectiveType.MakeColorBomb: return kind == TileKind.ColorBomb;
+                default: return false;
+            }
+        }
+
         /// <summary>Folds one cascade wave into every objective's progress.</summary>
         public void Consume(CascadeStep step)
         {
@@ -92,6 +104,12 @@ namespace Match3.Core
                 {
                     if (_objectives[i].Type == ObjectiveType.CollectColor &&
                         creation.Replaced.ColorIndex == _objectives[i].ColorIndex)
+                        _progress[i]++;
+                    // "Make N specials" counts only candies the player's shapes MINTED
+                    // and that landed on the board: a bomb+striped conversion clears in
+                    // its own wave (skipped above), and the Sugar Crush finale's free
+                    // stripes are a payout, not play.
+                    else if (!step.IsFinale && MakesFor(_objectives[i].Type, creation.Created.Kind))
                         _progress[i]++;
                 }
             }

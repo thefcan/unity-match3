@@ -36,6 +36,9 @@ MonoBehaviour:
   - type: 1
     colorIndex: 1
     amount: 24
+  - type: 8
+    colorIndex: 0
+    amount: 2
   - type: 2
     colorIndex: 0
     amount: 10

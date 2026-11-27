@@ -37,6 +37,9 @@ MonoBehaviour:
   - type: 1
     colorIndex: 3
     amount: 22
+  - type: 7
+    colorIndex: 0
+    amount: 5
   jellyRows: 0
   jellyLayers: 1
   lockCells: []

@@ -224,6 +224,9 @@ namespace Match3.UI
                     Match3.Core.ObjectiveType.CollectIngredients => "Ingredients",
                     Match3.Core.ObjectiveType.ClearFrosting => "Frosting",
                     Match3.Core.ObjectiveType.HatchEggs => "Eggs",
+                    Match3.Core.ObjectiveType.MakeStriped => "Striped",
+                    Match3.Core.ObjectiveType.MakeWrapped => "Wrapped",
+                    Match3.Core.ObjectiveType.MakeColorBomb => "Colour bombs",
                     _ => ColorNames[Mathf.Clamp(objective.ColorIndex, 0, ColorNames.Length - 1)],
                 };
 
