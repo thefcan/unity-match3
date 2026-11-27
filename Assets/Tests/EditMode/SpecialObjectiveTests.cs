@@ -96,6 +96,24 @@ namespace Match3.Tests
         }
 
         [Test]
+        public void TheSpecialIcon_AvoidsEveryColourTheLevelCollects()
+        {
+            var goals = new[]
+            {
+                new Objective(ObjectiveType.CollectColor, 0, 10),
+                new Objective(ObjectiveType.CollectColor, 1, 10),
+                new Objective(ObjectiveType.MakeStriped, 0, 4), // colour 0 here is not a collect goal
+            };
+
+            Assert.That(ObjectiveTracker.SpecialIconColor(goals, 5), Is.EqualTo(2));
+            Assert.That(ObjectiveTracker.SpecialIconColor(new[] { new Objective(ObjectiveType.MakeWrapped, 0, 1) }, 5),
+                        Is.EqualTo(0));
+            Assert.That(ObjectiveTracker.SpecialIconColor(
+                            Enumerable.Range(0, 3).Select(c => new Objective(ObjectiveType.CollectColor, c, 5)), 3),
+                        Is.EqualTo(0), "every colour taken: fall back to the first");
+        }
+
+        [Test]
         public void MakesFor_IsFalseForEveryOtherGoal()
         {
             foreach (ObjectiveType type in new[] { ObjectiveType.Score, ObjectiveType.CollectColor, ObjectiveType.ClearJelly })

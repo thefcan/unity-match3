@@ -50,6 +50,24 @@ namespace Match3.Core
             }
         }
 
+        /// <summary>
+        /// The palette colour to DRAW a "make N specials" goal's striped/wrapped icon
+        /// in: the first colour no collect goal of the same level uses. Such a goal
+        /// counts any colour, and a purple stripe beside "collect purple" would read
+        /// as "purple stripes only". Shared by the HUD chips and the intro card.
+        /// </summary>
+        public static int SpecialIconColor(IEnumerable<Objective> levelObjectives, int colorCount)
+        {
+            var taken = new HashSet<int>();
+            foreach (Objective objective in levelObjectives ?? Array.Empty<Objective>())
+                if (objective.Type == ObjectiveType.CollectColor)
+                    taken.Add(objective.ColorIndex);
+            for (int color = 0; color < colorCount; color++)
+                if (!taken.Contains(color))
+                    return color;
+            return 0;
+        }
+
         /// <summary>True when minting <paramref name="kind"/> advances a goal of <paramref name="type"/>.</summary>
         public static bool MakesFor(ObjectiveType type, TileKind kind)
         {

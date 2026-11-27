@@ -31,6 +31,7 @@ namespace Match3.UI
         private Image _tagPill;
         private TMP_Text _tagLabel;
         private readonly TMP_Text[] _goalLines = new TMP_Text[MaxGoalLines];
+        private readonly Image[] _goalIcons = new Image[MaxGoalLines];
         private TMP_Text _moves;
         private readonly Image[] _stars = new Image[3];
         private System.Action _onPlay;
@@ -68,21 +69,30 @@ namespace Match3.UI
                 _tagPill.color = difficulty == LevelDifficulty.SuperHard ? SuperHardColor : HardColor;
             }
 
+            // Each goal wears the icon its HUD chip will wear in play (ObjectiveIcons),
+            // so the card teaches the player what to look for on the board.
             int lines = 0;
-            if (definition != null && definition.objectives != null)
+            if (definition != null)
             {
-                foreach (LevelDefinition.ObjectiveSpec spec in definition.objectives)
+                Objective[] objectives = definition.ToObjectives();
+                int specialColor = ObjectiveTracker.SpecialIconColor(objectives, UiTheme.CandyColors.Length);
+                foreach (Objective objective in objectives)
                 {
                     if (lines == MaxGoalLines) break;
-                    if (spec.amount < 1) continue;
-                    var objective = new Objective(spec.type, spec.colorIndex, spec.amount);
-                    _goalLines[lines].text = "•  " + ObjectiveText.Goal(objective);
+                    _goalLines[lines].text = ObjectiveText.Goal(objective);
                     _goalLines[lines].gameObject.SetActive(true);
+                    (Sprite sprite, Color tint) = ObjectiveIcons.For(objective, specialColor);
+                    _goalIcons[lines].sprite = sprite;
+                    _goalIcons[lines].color = tint;
+                    _goalIcons[lines].gameObject.SetActive(sprite != null);
                     lines++;
                 }
             }
             for (int i = lines; i < MaxGoalLines; i++)
+            {
                 _goalLines[i].gameObject.SetActive(false);
+                _goalIcons[i].gameObject.SetActive(false);
+            }
 
             _moves.text = definition == null
                 ? string.Empty
@@ -156,10 +166,20 @@ namespace Match3.UI
 
             for (int i = 0; i < MaxGoalLines; i++)
             {
-                _goalLines[i] = CreateText($"Goal{i}", content, new Vector2(0f, 50f - i * 66f), 38f, FontStyles.Bold);
+                // Icon in a 60px column at the left, text after it: the pair spans the
+                // same 680px the bulleted line used to.
+                float y = 50f - i * 66f;
+                GameObject iconGo = CreateRect($"GoalIcon{i}", content, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                               new Vector2(56f, 56f));
+                iconGo.GetComponent<RectTransform>().anchoredPosition = new Vector2(-312f, y);
+                _goalIcons[i] = iconGo.AddComponent<Image>();
+                _goalIcons[i].preserveAspect = true;
+                _goalIcons[i].raycastTarget = false;
+
+                _goalLines[i] = CreateText($"Goal{i}", content, new Vector2(36f, y), 38f, FontStyles.Bold);
                 UiTheme.ApplyFont(_goalLines[i], UiTheme.BodyFont);
                 _goalLines[i].alignment = TextAlignmentOptions.MidlineLeft;
-                _goalLines[i].rectTransform.sizeDelta = new Vector2(680f, 60f);
+                _goalLines[i].rectTransform.sizeDelta = new Vector2(608f, 60f);
                 _goalLines[i].enableAutoSizing = true;
                 _goalLines[i].fontSizeMin = 26f;
                 _goalLines[i].fontSizeMax = 38f;

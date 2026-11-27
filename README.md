@@ -11,7 +11,7 @@ chapters with more than a dozen blocker and special-candy mechanics, a meta econ
 save and an endless time-attack mode with an online leaderboard — built as an
 **architecture exercise first and a game second**. Every rule of the game lives in
 an engine-free C# assembly that the compiler forbids from touching `UnityEngine`;
-Unity only draws, animates and forwards input. That split is what lets **724 rule
+Unity only draws, animates and forwards input. That split is what lets **725 rule
 tests run in about four seconds with no Unity installed**, on every push.
 
 <p align="center">
@@ -211,7 +211,8 @@ leaderboard.
 - **Candy Town:** total stars silently build a five-stage night town per chapter —
   a decor meta with zero choices to grind.
 - **Level framing, the genre's way:** tapping a level (or Continue) opens an
-  **intro card** — goals in plain words, the move budget, the stars you hold — and
+  **intro card** — goals in plain words, each beside the icon its HUD chip will
+  wear in play, the move budget, the stars you hold — and
   only its PLAY starts the level, so a stray tap never marks a level in progress.
   The last levels of every chapter after the first are tagged **HARD** and the
   finale **SUPER HARD** on the map, the card and the HUD (15 of 120 — and a test
@@ -506,7 +507,7 @@ Everything visual/audible ships generated, and can be regenerated inside Unity:
 
 ## Testing
 
-**724 EditMode tests, all green** — the core is tested without ever opening a scene:
+**725 EditMode tests, all green** — the core is tested without ever opening a scene:
 
 ```
 Assets/Tests/EditMode/
