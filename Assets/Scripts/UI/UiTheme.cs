@@ -92,6 +92,7 @@ namespace Match3.UI
         public static Sprite LockSprite => LoadSprite("UI/ui_lock");
         public static Sprite TrophySprite => LoadSprite("UI/ui_trophy"); // null until UI Sprites regenerates; callers fall back
         public static Sprite SwapSprite => LoadSprite("UI/ui_swap"); // same contract: callers fall back when null
+        public static Sprite CoinSprite => LoadSprite("UI/ui_coin"); // greyscale; tint with Gold
         public static Sprite BgGradient => LoadSprite("UI/ui_bg_gradient");
 
         // Cached: these properties are hit on every themed rebuild (level rows, chips,

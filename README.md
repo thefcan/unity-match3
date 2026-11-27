@@ -11,7 +11,7 @@ chapters with more than a dozen blocker and special-candy mechanics, a meta econ
 save and an endless time-attack mode with an online leaderboard — built as an
 **architecture exercise first and a game second**. Every rule of the game lives in
 an engine-free C# assembly that the compiler forbids from touching `UnityEngine`;
-Unity only draws, animates and forwards input. That split is what lets **725 rule
+Unity only draws, animates and forwards input. That split is what lets **746 rule
 tests run in about four seconds with no Unity installed**, on every push.
 
 <p align="center">
@@ -198,7 +198,16 @@ leaderboard.
   (striped/fish 500, wrapped 1000, colour bomb 5000) raining into the score.
 - **Boosters** (SMASH hammer / free SWAP / MIX shuffle): tray at the bottom,
   never cost a move, starter pack of 3 each, refilled by streak days, chests and
-  missions. Hidden in time attack — the leaderboard stays pure.
+  missions — or bought with coins: an empty pill shows its price on a coin badge
+  and one tap buys and arms it. Hidden in time attack — the leaderboard stays pure.
+- **Coins and pre-game boosters:** winning pays coins — a first clear 20 + 10 per
+  star, a replay 5 + only the stars it adds, a relaxed (unlimited-move) run
+  nothing, so no level is a coin farm. The intro card offers three pre-game
+  boosters (**+3 moves**, a **striped + wrapped** pair, a **colour bomb**), each
+  from stock or bought in the same tap. They are placed from an enumerated list of
+  plain candies, and a booster is taken from stock only if it actually LANDED on
+  the board; a fail-card Retry doesn't get them again. Coins are earned only —
+  there is nothing to buy them with.
 - **Win streak ("Butler's Gift"):** consecutive wins pre-load specials on the next
   board (striped → +wrapped → +colour bomb); abandoning a level breaks the streak,
   and chest-earned **streak shields** can absorb one loss.
@@ -512,7 +521,7 @@ Everything visual/audible ships generated, and can be regenerated inside Unity:
 
 ## Testing
 
-**725 EditMode tests, all green** — the core is tested without ever opening a scene:
+**746 EditMode tests, all green** — the core is tested without ever opening a scene:
 
 ```
 Assets/Tests/EditMode/
@@ -554,6 +563,8 @@ Assets/Tests/EditMode/
 │                                 chocolate/fish interplay, finale cracks, classic-mode inertness
 ├── FinaleTests.cs                Sugar Crush conversions, determinism, finale score bonuses
 ├── BoosterTests.cs               inventory roundtrip, hammer/free-swap/shuffle behaviour
+├── CoinTests.cs                  win pay (first clear / replay / relaxed), prices, buying,
+│                                 pre-coin saves, pre-game boosters land once or aren't charged
 ├── WinStreakTests.cs             streak growth/reset, structural abandon, preload ladder
 ├── EconomyTests.cs               star chest math, town stages, shields, mission determinism
 ├── MissionFrontierTests.cs       dailies never ask for locked content; veterans' missions
@@ -647,7 +658,8 @@ actually collects: a UGS anonymous player id and nothing else.
 
 Kept out to leave obvious seams to grow from: **account linking** (cloud identity
 is anonymous-only for now) and **any form of monetization** — no lives, no
-purchases; the rescue/continue economy is earned, never bought. Shaped boards,
+real-money purchases; coins, boosters and rescues are all earned in play, never
+bought. Shaped boards,
 locks, chocolate, ingredients, the chapter-5 blockers, the chapter-6 mystery eggs,
 the booster kit, the candy calendar and the rescues all landed through the seams
 the jelly layer established — a state grid or tile kind beside the board, a per-step

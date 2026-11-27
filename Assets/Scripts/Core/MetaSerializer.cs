@@ -76,6 +76,10 @@ namespace Match3.Core
             sb.Append("albumPagesRewarded=").Append(state.AlbumPagesRewarded).Append('\n');
             sb.Append("eventToastPacks=").Append(state.EventToastPacks).Append('\n');
             sb.Append("missionFrontier=").Append(state.MissionFrontier).Append('\n');
+            sb.Append("coins=").Append(state.Coins).Append('\n');
+            sb.Append("preExtraMoves=").Append(state.PreExtraMoves).Append('\n');
+            sb.Append("preStripedWrapped=").Append(state.PreStripedWrapped).Append('\n');
+            sb.Append("preColorBombs=").Append(state.PreColorBombs).Append('\n');
             sb.Append(EndMarker).Append("=1\n"); // must stay last: see TryDeserialize
             return sb.ToString();
         }
@@ -144,6 +148,10 @@ namespace Match3.Core
                     case "albumPagesRewarded": state.AlbumPagesRewarded = Math.Max(0, value) & 63; break;
                     case "eventToastPacks": state.EventToastPacks = Math.Max(0, value); break;
                     case "missionFrontier": state.MissionFrontier = Math.Max(0, value); break;
+                    case "coins": state.Coins = Math.Max(0, value); break;
+                    case "preExtraMoves": state.PreExtraMoves = Math.Max(0, value); break;
+                    case "preStripedWrapped": state.PreStripedWrapped = Math.Max(0, value); break;
+                    case "preColorBombs": state.PreColorBombs = Math.Max(0, value); break;
 
                     // Indexed keys are parsed, not enumerated. Serialize LOOPS on these
                     // constants, so hand-written case lists agreed with it only by

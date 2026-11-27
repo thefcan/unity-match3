@@ -35,7 +35,9 @@ namespace Match3.UI
             var go = new GameObject("SmokeProbe");
             DontDestroyOnLoad(go);
             var probe = go.AddComponent<SmokeProbe>();
-            if (parts[0] == "intro")
+            if (parts[0] == "shop")
+                probe.StartCoroutine(probe.Shop());
+            else if (parts[0] == "intro")
                 probe.StartCoroutine(probe.Intro());
             else if (parts[0] == "panels")
                 probe.StartCoroutine(probe.Panels(int.Parse(parts[1])));
@@ -148,6 +150,74 @@ namespace Match3.UI
         /// (reflection, copy-only) to stage the two moments that otherwise need a long
         /// game: crossing five moves left, and running out.
         /// </summary>
+        /// <summary>
+        /// The coin economy end to end: a pre-level booster from stock, one BOUGHT on
+        /// the card, both proven on the board after PLAY; an empty tray booster
+        /// bought in play; and the win card's coin reward.
+        /// </summary>
+        private IEnumerator Shop()
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            MetaState meta = MetaService.Current;
+            meta.Coins = 500;
+            meta.PreExtraMoves = 1;
+            meta.PreColorBombs = 0; // must be bought on the card
+            meta.Hammers = 0;       // must be bought from the tray
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "shop_0_menu.png"), 2);
+            yield return new WaitForSecondsRealtime(0.6f);
+
+            GameObject.Find("ContinueButton").GetComponent<Button>().onClick.Invoke();
+            yield return new WaitForSecondsRealtime(1.4f);
+            GameObject.Find("PreBoost0").GetComponent<Button>().onClick.Invoke(); // +3 moves, from stock
+            GameObject.Find("PreBoost2").GetComponent<Button>().onClick.Invoke(); // colour bomb, bought
+            yield return new WaitForSecondsRealtime(0.6f);
+            Debug.Log($"PROBE card coins={meta.Coins} preBombs={meta.PreColorBombs} preMoves={meta.PreExtraMoves}");
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "shop_1_card.png"), 2);
+            yield return new WaitForSecondsRealtime(0.6f);
+
+            var definition = GameSession.SelectedLevel;
+            GameObject.Find("PlayButton").GetComponent<Button>().onClick.Invoke();
+            GameManager game = null;
+            while (game == null)
+            {
+                game = FindObjectOfType<GameManager>();
+                yield return null;
+            }
+            while (game.CurrentPhase != GamePhase.Playing)
+                yield return null;
+            yield return new WaitForSecondsRealtime(2f);
+            UiTween.CloseTopPanel();
+            yield return new WaitForSecondsRealtime(0.6f);
+
+            int bombs = 0;
+            for (int x = 0; x < game.Board.Width; x++)
+                for (int y = 0; y < game.Board.Height; y++)
+                    if (game.Board[new GridPosition(x, y)] is { } tile && tile.Kind == TileKind.ColorBomb)
+                        bombs++;
+            int limit = GameSession.SelectedLevel != null ? GameSession.SelectedLevel.movesLimit : -1;
+            Debug.Log($"PROBE board level={game.Level} moves={game.MovesLeft} limit={limit} colourBombs={bombs} " +
+                      $"preBombs={meta.PreColorBombs} preMoves={meta.PreExtraMoves} coins={meta.Coins}");
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "shop_2_board.png"), 2);
+            yield return new WaitForSecondsRealtime(0.6f);
+
+            GameObject.Find("SMASH").GetComponent<Button>().onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Debug.Log($"PROBE tray armed={game.ArmedBooster} hammers={meta.Hammers} coins={meta.Coins}");
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "shop_3_tray.png"), 2);
+            yield return new WaitForSecondsRealtime(0.6f);
+            game.ArmBooster(BoosterKind.Hammer); // disarm
+
+            int before = meta.Coins;
+            game.SetState(new LevelWonState(game));
+            while (game.CurrentPhase != GamePhase.LevelWon)
+                yield return null;
+            yield return new WaitForSecondsRealtime(4f);
+            Debug.Log($"PROBE won coinsEarned={game.LastCoinsEarned} coins {before}->{meta.Coins}");
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "shop_4_win.png"), 2);
+            yield return new WaitForSecondsRealtime(0.8f);
+            Debug.Log("PROBE done");
+        }
+
         private IEnumerator Intro()
         {
             yield return new WaitForSecondsRealtime(3f);

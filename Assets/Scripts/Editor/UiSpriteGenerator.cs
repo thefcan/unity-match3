@@ -29,6 +29,7 @@ namespace Match3.EditorTools
             Write("ui_lock", 96, 96, UiArtist.Lock(96), 0);
             Write("ui_trophy", 96, 96, UiArtist.Trophy(96), 0);
             Write("ui_swap", 96, 96, UiArtist.Swap(96), 0);
+            Write("ui_coin", 96, 96, UiArtist.Coin(96), 0);
             Write("ui_bg_gradient", 16, 512, UiArtist.BackgroundGradient(16, 512), 0);
 
             AssetDatabase.Refresh();

@@ -78,6 +78,9 @@ namespace Match3.Game
         /// <summary>Relaxed mode as it stood when this run STARTED (see BuildNewGame).</summary>
         public bool RelaxedThisRun { get; private set; }
 
+        /// <summary>Coins the last win paid (set by LevelWonState, read by the result card).</summary>
+        public int LastCoinsEarned { get; set; }
+
         /// <summary>
         /// Moves the Sugar Crush finale may convert. Relaxed mode hands out 999
         /// moves, and the finale turns 4/5 of the leftovers into striped candies —
@@ -475,6 +478,7 @@ namespace Match3.Game
                 // previous level was abandoned; then consecutive wins pre-load specials.
                 MetaService.RegisterLevelStart();
                 ApplyWinStreakPreload(factory);
+                ApplyPreLevelBoosters(factory);
             }
             else
             {
@@ -548,6 +552,28 @@ namespace Match3.Game
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// The intro card's picks. Only boosters still in stock are tried, and only
+        /// the ones that actually LANDED are taken from stock — a crowded board can
+        /// never eat a booster the player paid for. The selection is cleared on
+        /// read, so a fail-card Retry does not get them again for free.
+        /// </summary>
+        private void ApplyPreLevelBoosters(TileFactory factory)
+        {
+            var inStock = new List<PreLevelBooster>();
+            foreach (PreLevelBooster kind in GameSession.TakePreLevelBoosters())
+                if (MetaService.PreLevelBoosterCount(kind) > 0)
+                    inStock.Add(kind);
+            if (inStock.Count == 0)
+                return;
+
+            List<PreLevelBooster> applied = PreLevelBoosterRules.Apply(Board, factory, _random, inStock,
+                                                                       RelaxedThisRun, out int extraMoves);
+            MovesLeft += extraMoves;
+            foreach (PreLevelBooster kind in applied)
+                MetaService.SpendPreLevelBooster(kind);
         }
 
         /// <summary>The win-streak preload ladder: 1 win = striped, 2 = +wrapped, 3+ = +colour bomb.</summary>

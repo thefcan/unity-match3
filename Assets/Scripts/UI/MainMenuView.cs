@@ -148,6 +148,11 @@ namespace Match3.UI
             mapLabel.color = UiTheme.TextDim;
             Anchor(mapLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -370f), new Vector2(900f, 44f));
 
+            // The coin balance is the fourth slot of the RIGHT opener column (under
+            // EVENT), mirroring ALBUM on the left: the centre row under the subtitle
+            // collided with the wrapped subtitle and the list top on a phone.
+            UiWidgets.CoinPill(content, new Vector2(1f, 1f), new Vector2(-24f - 105f, -288f - 38f));
+
             BuildLevelList(content);
             BuildButtons(content);
 

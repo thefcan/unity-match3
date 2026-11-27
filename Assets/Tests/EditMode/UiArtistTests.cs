@@ -35,6 +35,23 @@ namespace Match3.Tests
         }
 
         [Test]
+        public void TheCoin_IsAShadedGreyDisc_SoTheTintKeepsItsRim()
+        {
+            const int size = 96;
+            byte[] coin = UiArtist.Coin(size);
+            int Px(int col, int row) => (row * size + col) * 4;
+
+            Assert.That(coin.Length, Is.EqualTo(size * size * 4));
+            Assert.That(coin[Px(0, 0) + 3], Is.EqualTo(0), "round: the corner is empty");
+            Assert.That(coin[Px(size / 2, size / 2) + 3], Is.EqualTo(255), "solid in the middle");
+
+            int rim = coin[Px(size / 2, 3)];          // near the top edge
+            int face = coin[Px(size / 2, size / 2)];  // the star's centre
+            Assert.That(rim, Is.LessThan(face), "the rim is darker than the face");
+            Assert.That(coin[Px(size / 2, size / 2)], Is.EqualTo(coin[Px(size / 2, size / 2) + 1]), "grey, not coloured");
+        }
+
+        [Test]
         public void TheSwapIcon_IsARingWithAHoleAndEmptyCorners()
         {
             const int size = 96;

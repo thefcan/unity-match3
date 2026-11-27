@@ -163,6 +163,61 @@ namespace Match3.Core
             }, White);
         }
 
+        /// <summary>
+        /// A coin, in GREYSCALE so the UI tints it gold like every other icon: a
+        /// darker rim, a bright face, an inset ring, and a small embossed star — the
+        /// shading survives the tint, so it reads as a coin and not a gold dot.
+        /// </summary>
+        public static byte[] Coin(int size)
+        {
+            float c = size * 0.5f;
+            float radius = size * 0.5f - 1f;
+            float rim = radius * 0.84f, ring = radius * 0.70f, ringInner = radius * 0.62f;
+
+            // The star: five points, outer/inner radii in coin units, one point up.
+            var sx = new float[10];
+            var sy = new float[10];
+            for (int i = 0; i < 10; i++)
+            {
+                double a = -Math.PI / 2 + i * Math.PI / 5;
+                float r = i % 2 == 0 ? radius * 0.42f : radius * 0.18f;
+                sx[i] = c + r * (float)Math.Cos(a);
+                sy[i] = c + r * (float)Math.Sin(a);
+            }
+
+            return RenderSdf(size, (x, y) =>
+            {
+                float dx = x - c, dy = y - c;
+                return (float)Math.Sqrt(dx * dx + dy * dy) - radius;
+            }, (x, y) =>
+            {
+                float dx = x - c, dy = y - c;
+                float d = (float)Math.Sqrt(dx * dx + dy * dy);
+                float shade;
+                if (d > rim) shade = 0.70f;                       // the rim
+                else if (d > ring) shade = 0.96f;                 // the face's outer band
+                else if (d > ringInner) shade = 0.80f;            // the inset ring
+                else shade = InPolygon(x, y, sx, sy) ? 1f : 0.92f; // embossed star on the face
+                // A soft top-left highlight, so the disc has a light source.
+                float light = Clamp01(1f - (float)Math.Sqrt((dx + radius * 0.35f) * (dx + radius * 0.35f) +
+                                                             (dy + radius * 0.35f) * (dy + radius * 0.35f)) / radius);
+                shade = Math.Min(1f, shade + 0.08f * light);
+                return new Rgba(shade, shade, shade);
+            });
+        }
+
+        private static bool InPolygon(float px, float py, float[] xs, float[] ys)
+        {
+            bool inside = false;
+            for (int i = 0, j = xs.Length - 1; i < xs.Length; j = i++)
+            {
+                if ((ys[i] > py) != (ys[j] > py) &&
+                    px < (xs[j] - xs[i]) * (py - ys[i]) / (ys[j] - ys[i]) + xs[i])
+                    inside = !inside;
+            }
+            return inside;
+        }
+
         private static bool InTriangle(float px, float py, float ax, float ay, float bx, float by, float cx, float cy)
         {
             float d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);

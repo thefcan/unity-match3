@@ -31,6 +31,8 @@ namespace Match3.UI
         private TMP_Text _scoreCaption;
         private TMP_Text _scoreValue;
         private TMP_Text _eventLine;
+        private GameObject _coinReward;
+        private TMP_Text _coinRewardText;
         private GameObject _rescueButton;
         private TMP_Text _rescueLabel;
         private Image[] _starPips;
@@ -116,6 +118,13 @@ namespace Match3.UI
             if (_countUp != null)
                 StopCoroutine(_countUp);
             _countUp = StartCoroutine(WinCelebration(_game.Score));
+
+            // What the win paid, beside the score (CoinRules: new progress pays,
+            // replays pay a token, relaxed runs pay nothing — so 0 shows no badge).
+            _coinReward.SetActive(_game.LastCoinsEarned > 0);
+            _coinRewardText.text = $"+{_game.LastCoinsEarned}";
+            if (_game.LastCoinsEarned > 0 && !Prefs.ReducedMotionOn)
+                StartCoroutine(UiTween.ScalePop(_coinReward.transform, 0.3f));
 
             // Quiet event-progress toast — the win that just played already counted.
             if (EventService.IsWindowActive)
@@ -242,6 +251,7 @@ namespace Match3.UI
             _scoreCaption.gameObject.SetActive(false);
             _scoreValue.gameObject.SetActive(false);
             _eventLine.text = string.Empty;
+            _coinReward.SetActive(false);
             // The rescue layout moves the summary up; every Show starts from the default.
             _summary.rectTransform.anchoredPosition = new Vector2(0f, 10f);
             _rescueButton.SetActive(false);
@@ -320,6 +330,24 @@ namespace Match3.UI
             UiTheme.ApplyFont(_eventLine, UiTheme.BodyFont);
             _eventLine.color = UiTheme.Gold;
             _eventLine.characterSpacing = 4f;
+
+            // The coin reward rides to the right of the big score number.
+            _coinReward = CreateRect("CoinReward", content, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                     new Vector2(150f, 60f));
+            _coinReward.GetComponent<RectTransform>().anchoredPosition = new Vector2(305f, 15f);
+            GameObject coinIcon = CreateRect("Coin", _coinReward.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                                             new Vector2(48f, 48f));
+            coinIcon.GetComponent<RectTransform>().anchoredPosition = new Vector2(24f, 0f);
+            Image coinImage = coinIcon.AddComponent<Image>();
+            UiTheme.ApplySprite(coinImage, UiTheme.CoinSprite, UiTheme.Gold);
+            coinImage.raycastTarget = false;
+            _coinRewardText = CreateText("Value", _coinReward.transform, new Vector2(30f, 0f), 40f, FontStyles.Bold);
+            _coinRewardText.rectTransform.sizeDelta = new Vector2(100f, 60f);
+            _coinRewardText.alignment = TextAlignmentOptions.MidlineLeft;
+            UiTheme.ApplyFont(_coinRewardText, UiTheme.ButtonFont);
+            _coinRewardText.color = UiTheme.Gold;
+            _coinRewardText.raycastTarget = false;
+            _coinReward.SetActive(false);
 
             // The star trio STRADDLES the card's top edge (card is 980 tall, so the
             // edge sits at +490 in card space) — straight from the Stitch mock.

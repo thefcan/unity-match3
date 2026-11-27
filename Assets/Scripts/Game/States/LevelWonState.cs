@@ -50,6 +50,11 @@ namespace Match3.Game
             int starsBefore = ProgressService.Current.StarsFor(Game.Level);
             int starsEarned = Math.Max(0, stars - starsBefore);
 
+            // Coins weigh NEW progress (CoinRules): computed from the stars held
+            // BEFORE this win is recorded.
+            Game.LastCoinsEarned = CoinRules.WinReward(starsBefore, stars, Game.RelaxedThisRun);
+            MetaService.AddCoins(Game.LastCoinsEarned);
+
             ProgressService.RecordWin(Game.Level, stars);
             MetaService.RegisterLevelOutcome(won: true);
             // Event progress writes no file of its own: MissionService.RegisterWin's

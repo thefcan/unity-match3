@@ -132,6 +132,51 @@ namespace Match3.Game
             Save();
         }
 
+        // ---- Coins (earned by winning, spent on boosters — never bought) ------------------
+
+        /// <summary>Raised after any balance or booster-stock change made through the shop.</summary>
+        public static event Action CoinsChanged;
+
+        public static int Coins => Current.Coins;
+
+        public static void AddCoins(int amount)
+        {
+            if (amount <= 0)
+                return;
+            Current.Coins += amount;
+            Save();
+            CoinsChanged?.Invoke();
+        }
+
+        /// <summary>Buys one in-level booster with coins; false when the balance is short.</summary>
+        public static bool TryBuyBooster(BoosterKind kind)
+        {
+            if (!CoinShop.TryBuy(Current, kind))
+                return false;
+            Save();
+            CoinsChanged?.Invoke();
+            return true;
+        }
+
+        public static int PreLevelBoosterCount(PreLevelBooster kind) => Current.PreLevelBoosterCount(kind);
+
+        /// <summary>Buys one pre-level booster with coins; false when the balance is short.</summary>
+        public static bool TryBuyPreLevelBooster(PreLevelBooster kind)
+        {
+            if (!CoinShop.TryBuy(Current, kind))
+                return false;
+            Save();
+            CoinsChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>Takes one from stock — called only for boosters that actually LANDED on the board.</summary>
+        public static void SpendPreLevelBooster(PreLevelBooster kind)
+        {
+            Current.AddPreLevelBoosters(kind, -1);
+            Save();
+        }
+
         // ---- Booster inventory ---------------------------------------------------------
 
         public static int BoosterCount(BoosterKind kind) => Current.BoosterCount(kind);

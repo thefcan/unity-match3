@@ -25,6 +25,7 @@ namespace Match3.UI
         private GameManager _game;
         private readonly Image[] _pills = new Image[3];
         private readonly TMP_Text[] _counts = new TMP_Text[3];
+        private readonly Image[] _badges = new Image[3];
         private readonly Button[] _buttons = new Button[3];
         private readonly Coroutine[] _pulses = new Coroutine[3];
 
@@ -101,15 +102,28 @@ namespace Match3.UI
                     continue;
                 bool armed = _game.ArmedBooster == Slots[i].kind;
                 int count = MetaService.BoosterCount(Slots[i].kind);
-                // A spent booster reads as spent: dimmed pill, inert button —
-                // no full-colour pill that only plays a click sound.
+                // An empty booster can be bought on the spot: its badge turns into a
+                // COIN with the price, and the tap buys one and arms it. Only a shelf
+                // the balance can't refill reads as spent — dimmed pill, inert button.
+                int price = CoinRules.PriceOf(Slots[i].kind);
+                bool buyable = count <= 0 && MetaService.Coins >= price;
+                bool usable = count > 0 || buyable;
                 Color pill = armed ? UiTheme.Cta : UiTheme.ThemeSlot;
-                pill.a = count > 0 ? 1f : 0.4f;
+                pill.a = usable ? 1f : 0.4f;
                 _pills[i].color = pill;
                 if (_buttons[i] != null)
-                    _buttons[i].interactable = count > 0;
+                    _buttons[i].interactable = usable;
+                if (_badges[i] != null)
+                {
+                    bool coin = count <= 0 && UiTheme.CoinSprite != null;
+                    UiTheme.ApplySprite(_badges[i], coin ? UiTheme.CoinSprite : UiTheme.CircleSprite, UiTheme.Gold);
+                    ((RectTransform)_badges[i].transform).sizeDelta = count > 0 ? new Vector2(44f, 44f) : new Vector2(56f, 56f);
+                }
                 if (_counts[i] != null)
-                    _counts[i].text = count.ToString();
+                {
+                    _counts[i].text = count > 0 ? count.ToString() : price.ToString();
+                    _counts[i].fontSize = count > 0 ? 26f : 22f;
+                }
 
                 // The armed booster breathes, so "which one is loaded?" is
                 // readable from across the board and not just from its tint.
@@ -160,7 +174,16 @@ namespace Match3.UI
                 button.onClick.AddListener(() =>
                 {
                     AudioManager.Play(Sfx.Button);
-                    _game.ArmBooster(Slots[index].kind);
+                    BoosterKind kind = Slots[index].kind;
+                    // Arming an EMPTY slot buys one first (the price is on the badge).
+                    // Re-tapping the armed pill only disarms — never buys.
+                    // (Only while the board takes input: a mid-cascade tap must not
+                    // spend coins on a booster ArmBooster would then refuse.)
+                    if (_game.ArmedBooster != kind && MetaService.BoosterCount(kind) <= 0 &&
+                        (_game.CurrentPhase != GamePhase.Playing || !MetaService.TryBuyBooster(kind)))
+                        return;
+                    _game.ArmBooster(kind);
+                    Refresh();
                 });
 
                 var label = new GameObject("Label", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
@@ -186,6 +209,7 @@ namespace Match3.UI
                 badgeRect.anchoredPosition = new Vector2(0f, -22f);
                 var badge = badgeGo.GetComponent<Image>();
                 UiTheme.ApplySprite(badge, UiTheme.CircleSprite, UiTheme.Gold);
+                _badges[i] = badge;
                 badge.raycastTarget = false;
 
                 var count = new GameObject("Value", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();

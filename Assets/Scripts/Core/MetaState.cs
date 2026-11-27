@@ -121,6 +121,34 @@ namespace Match3.Core
         /// </summary>
         public int MissionFrontier;
 
+        // ---- Coins (Coins.cs) — APPEND; device-local like the boosters (meta.sav
+        // does not cloud-sync). Pre-coin saves load with the starter balance and
+        // the one-of-each starter pack, by the same field defaults a new save uses.
+        public int Coins = CoinRules.StarterCoins;
+        public int PreExtraMoves = 1;
+        public int PreStripedWrapped = 1;
+        public int PreColorBombs = 1;
+
+        public int PreLevelBoosterCount(PreLevelBooster kind)
+        {
+            switch (kind)
+            {
+                case PreLevelBooster.ExtraMoves: return PreExtraMoves;
+                case PreLevelBooster.StripedWrapped: return PreStripedWrapped;
+                default: return PreColorBombs;
+            }
+        }
+
+        public void AddPreLevelBoosters(PreLevelBooster kind, int amount)
+        {
+            switch (kind)
+            {
+                case PreLevelBooster.ExtraMoves: PreExtraMoves = System.Math.Max(0, PreExtraMoves + amount); break;
+                case PreLevelBooster.StripedWrapped: PreStripedWrapped = System.Math.Max(0, PreStripedWrapped + amount); break;
+                default: PreColorBombs = System.Math.Max(0, PreColorBombs + amount); break;
+            }
+        }
+
         public int BoosterCount(BoosterKind kind)
         {
             switch (kind)

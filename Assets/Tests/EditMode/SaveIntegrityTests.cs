@@ -40,6 +40,10 @@ namespace Match3.Tests
                 AlbumSalt = 12345, AlbumPacks = 9, AlbumPacksOpened = 21, AlbumStarsCounted = 300,
                 AlbumPity = 4, AlbumPagesRewarded = 63, EventToastPacks = 5,
                 MissionFrontier = 37,
+                Coins = 437,
+                PreExtraMoves = 4,
+                PreStripedWrapped = 5,
+                PreColorBombs = 6,
             };
 
             for (int i = 0; i < MissionCatalog.DailyCount; i++)
