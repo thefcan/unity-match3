@@ -145,6 +145,43 @@ namespace Match3.UI
             // Bare number: the top bar draws a small "MOVES" caption above this label.
             timeText.text = movesLeft.ToString();
             timeText.color = movesLeft <= 3 ? lowTimeColor : normalTimeColor;
+
+            // The genre's "5 moves left!" call-out — only on the move that crosses it
+            // (Core's MovesWarning owns that rule; relaxed mode returned above).
+            if (Match3.Core.MovesWarning.ShouldWarn(_lastMoves, movesLeft))
+            {
+                ShowTransientBanner($"{movesLeft} Moves Left!", 1.6f);
+                AudioManager.Play(Sfx.Button, 0.7f);
+                Haptics.Light();
+            }
+            _lastMoves = movesLeft;
+        }
+
+        private int _lastMoves = int.MinValue;
+        private float _transientBannerUntil;
+        private Coroutine _transientClear;
+
+        /// <summary>
+        /// A banner that clears itself after <paramref name="seconds"/> instead of on
+        /// the next return to Playing — the move warning is raised mid-move, and the
+        /// usual clear would wipe it the instant a one-wave move settles.
+        /// </summary>
+        private void ShowTransientBanner(string text, float seconds)
+        {
+            SetBanner(text);
+            _transientBannerUntil = Time.unscaledTime + seconds;
+            if (_transientClear != null)
+                StopCoroutine(_transientClear);
+            if (isActiveAndEnabled)
+                _transientClear = StartCoroutine(ClearTransientBanner(text, seconds));
+        }
+
+        private System.Collections.IEnumerator ClearTransientBanner(string text, float seconds)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            if (messageText != null && messageText.text == text)
+                SetBanner(string.Empty);
+            _transientClear = null;
         }
 
         private void HandleObjectivesChanged()
@@ -198,6 +235,12 @@ namespace Match3.UI
         private void HandleLevelChanged(int level)
         {
             levelText.text = $"LEVEL {level}"; // small caps caption over the score (top bar)
+            if (gameManager.Mode == GameMode.Moves)
+            {
+                string tag = Match3.Core.LevelDifficultyRules.Caption(Match3.Core.LevelDifficultyRules.For(level));
+                if (tag != null)
+                    levelText.text += $"  ·  <color=#{(tag == "HARD" ? "B38BFF" : "FF6B7D")}>{tag}</color>";
+            }
             if (gameManager.Mode == GameMode.Moves && gameManager.Objectives != null)
                 targetText.text = ObjectiveBarPresent ? string.Empty : ObjectiveSummary(gameManager.Objectives);
             else
@@ -222,8 +265,16 @@ namespace Match3.UI
             // resumes — INIT included, because "Next" restarts into Init without
             // reloading the scene, and the finale's SWEET! used to hang over the
             // next level's intro (LevelResultPanel already hides on Init too).
-            if (phase == Match3.Game.GamePhase.Playing || phase == Match3.Game.GamePhase.Init)
+            if (phase == Match3.Game.GamePhase.Init)
+            {
+                _lastMoves = int.MinValue; // a new attempt: its first count is a baseline, not a crossing
+                _transientBannerUntil = 0f;
                 SetBanner(string.Empty);
+            }
+            else if (phase == Match3.Game.GamePhase.Playing && Time.unscaledTime >= _transientBannerUntil)
+            {
+                SetBanner(string.Empty);
+            }
         }
 
         private Coroutine _bannerPop;

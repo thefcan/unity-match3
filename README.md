@@ -11,7 +11,7 @@ chapters with more than a dozen blocker and special-candy mechanics, a meta econ
 save and an endless time-attack mode with an online leaderboard — built as an
 **architecture exercise first and a game second**. Every rule of the game lives in
 an engine-free C# assembly that the compiler forbids from touching `UnityEngine`;
-Unity only draws, animates and forwards input. That split is what lets **651 rule
+Unity only draws, animates and forwards input. That split is what lets **662 rule
 tests run in about four seconds with no Unity installed**, on every push.
 
 <p align="center">
@@ -210,6 +210,15 @@ leaderboard.
   so the set can't shift under its own stored progress.
 - **Candy Town:** total stars silently build a five-stage night town per chapter —
   a decor meta with zero choices to grind.
+- **Level framing, the genre's way:** tapping a level (or Continue) opens an
+  **intro card** — goals in plain words, the move budget, the stars you hold — and
+  only its PLAY starts the level, so a stray tap never marks a level in progress.
+  The last levels of every chapter after the first are tagged **HARD** and the
+  finale **SUPER HARD** on the map, the card and the HUD (15 of 120 — and a test
+  checks each label against the level's real objective load per move, so the tag
+  has to move if the curve does). Crossing **5 moves left** gets a call-out, and
+  the fail card says what was **still needed** ("33 yellow candies · 45 jelly"),
+  not just the score.
 - **Tutorial overlays:** each act opener dims the board once, rings the mechanic's
   cells in pulsing gold and says one short line ("A 2X2 MAKES A FISH"); the first
   tap dismisses it.
@@ -480,7 +489,7 @@ Everything visual/audible ships generated, and can be regenerated inside Unity:
 
 ## Testing
 
-**651 EditMode tests, all green** — the core is tested without ever opening a scene:
+**662 EditMode tests, all green** — the core is tested without ever opening a scene:
 
 ```
 Assets/Tests/EditMode/
@@ -506,6 +515,8 @@ Assets/Tests/EditMode/
 ├── FishTests.cs                  2×2 shape priority, target priority, the fish combo matrix
 ├── BlockerTests.cs               frosting layers, bomb fuses (birth-move grace), swirl beam
 │                                 absorption, fountain revival — and their recordings
+├── LevelIntroTests.cs            hard-level labels pinned to measured load per move; goal
+│                                 and "still needed" wording; the 5-moves-left crossing
 ├── LevelAuthoringTests.cs        campaign-wide invariants: every authored cell inside its
 │                                 board, no two blockers on one cell, star bars in order
 ├── Chapter5Tests.cs              level 81-100 landmarks, tutorial lines, 1-80 bit-identical

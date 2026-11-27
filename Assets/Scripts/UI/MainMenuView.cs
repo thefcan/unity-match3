@@ -160,6 +160,8 @@ namespace Match3.UI
             ChestPanel.Attach(canvas.GetComponent<Canvas>(), content);
             EventsPanel.Attach(canvas.GetComponent<Canvas>(), content);
             AlbumPanel.Attach(canvas.GetComponent<Canvas>(), content);
+            // Last, so it draws above every other panel: it can open from the map.
+            _intro = LevelIntroPanel.Attach(canvas.GetComponent<Canvas>());
         }
 
         private static Transform BuildSafeAreaHost(Transform canvas)
@@ -222,7 +224,7 @@ namespace Match3.UI
 
             int poolSize = Mathf.Min(RowPoolSize, _catalog.Count);
             for (int i = 0; i < poolSize; i++)
-                _rows.Add(new LevelRow(content, StartLevel));
+                _rows.Add(new LevelRow(content, ShowIntro));
 
             scroll.onValueChanged.AddListener(_ => RefreshVisibleRows());
             RefreshVisibleRows();
@@ -447,7 +449,13 @@ namespace Match3.UI
                 _number.text = number.ToString();
                 _number.color = unlocked ? UiTheme.TextPrimary : UiTheme.TextDim;
 
-                _label.text = $"Level {number}";
+                // The genre's hard-level marker, inline after the number so the row
+                // layout is untouched. Locked rows keep it too: knowing a wall is
+                // coming is the point.
+                string tag = Match3.Core.LevelDifficultyRules.Caption(Match3.Core.LevelDifficultyRules.For(number));
+                _label.text = tag == null
+                    ? $"Level {number}"
+                    : $"Level {number}  <size=55%><color=#{(tag == "HARD" ? "9E6BFF" : "FF5468")}>{tag}</color></size>";
                 _label.color = unlocked ? UiTheme.TextPrimary : UiTheme.TextDim;
 
                 // Level 1 wears its chapter caption too — "CHAPTER 1 — PURPLE
@@ -510,7 +518,7 @@ namespace Match3.UI
                 UiTheme.TextPrimary, () =>
                 {
                     int level = Goal().Level;
-                    StartLevel(catalog != null ? catalog.Get(level) : null, level);
+                    ShowIntro(catalog != null ? catalog.Get(level) : null, level);
                 });
             Anchor((RectTransform)cta.transform, new Vector2(0.5f, 0f), new Vector2(0f, 260f), new Vector2(720f, 132f));
             _continueLabel = cta.GetComponentInChildren<TMP_Text>();
@@ -523,6 +531,23 @@ namespace Match3.UI
             UiTheme.ApplySprite(taOutline, UiTheme.PillOutline, UiTheme.OutlineDim);
             Stretch(taOutline.rectTransform, Vector2.zero, Vector2.one);
             taOutline.raycastTarget = false;
+        }
+
+        private LevelIntroPanel _intro;
+
+        /// <summary>
+        /// Every way into a level goes through its intro card first (the genre's
+        /// level-start popup); Play on the card is what actually starts it.
+        /// </summary>
+        private void ShowIntro(LevelDefinition definition, int number)
+        {
+            if (_intro == null)
+            {
+                StartLevel(definition, number);
+                return;
+            }
+            AudioManager.Play(Sfx.Button);
+            _intro.Show(number, definition, () => StartLevel(definition, number));
         }
 
         private void StartLevel(LevelDefinition definition, int number)

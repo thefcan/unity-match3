@@ -18,6 +18,8 @@ namespace Match3.UI
     ///   menu                              - label + missions + menu/tasks screenshots
     ///   record LEVEL SEED SECONDS         - jump into a level, auto-play, dump frames
     ///   panels LEVEL                      - open every menu panel, then a level's HUD + pause
+    ///   intro                             - Continue -> intro card -> Play -> HUD, then the
+    ///                                       "5 moves left" banner and the fail card
     /// </summary>
     public sealed class SmokeProbe : MonoBehaviour
     {
@@ -33,7 +35,9 @@ namespace Match3.UI
             var go = new GameObject("SmokeProbe");
             DontDestroyOnLoad(go);
             var probe = go.AddComponent<SmokeProbe>();
-            if (parts[0] == "panels")
+            if (parts[0] == "intro")
+                probe.StartCoroutine(probe.Intro());
+            else if (parts[0] == "panels")
                 probe.StartCoroutine(probe.Panels(int.Parse(parts[1])));
             else if (parts[0] == "record")
                 probe.StartCoroutine(probe.Record(int.Parse(parts[1]), int.Parse(parts[2]),
@@ -136,6 +140,76 @@ namespace Match3.UI
                 yield return new WaitForSecondsRealtime(0.6f);
             }
             Debug.Log("PROBE done");
+        }
+
+        /// <summary>
+        /// The level-framing path end to end, through the real buttons: Continue opens
+        /// the intro card, its PLAY starts the level. Then the move counter is forced
+        /// (reflection, copy-only) to stage the two moments that otherwise need a long
+        /// game: crossing five moves left, and running out.
+        /// </summary>
+        private IEnumerator Intro()
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "intro_0_map.png"), 2);
+            yield return new WaitForSecondsRealtime(0.6f);
+
+            GameObject cta = GameObject.Find("ContinueButton");
+            cta.GetComponent<Button>().onClick.Invoke();
+            yield return new WaitForSecondsRealtime(1.4f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "intro_1_card.png"), 2);
+            yield return new WaitForSecondsRealtime(0.6f);
+
+            GameObject play = GameObject.Find("PlayButton");
+            Debug.Log($"PROBE intro card open, play button found={play != null}");
+            play.GetComponent<Button>().onClick.Invoke();
+
+            GameManager game = null;
+            while (game == null)
+            {
+                game = FindObjectOfType<GameManager>();
+                yield return null;
+            }
+            while (game.CurrentPhase != GamePhase.Playing)
+                yield return null;
+            yield return new WaitForSecondsRealtime(2f);
+            UiTween.CloseTopPanel(); // a tutorial veil, if any
+            yield return new WaitForSecondsRealtime(0.6f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "intro_2_hud.png"), 2);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Debug.Log($"PROBE level={game.Level} moves={game.MovesLeft}");
+
+            var movesProp = typeof(GameManager).GetProperty("MovesLeft");
+            var input = FindObjectOfType<InputController>();
+
+            movesProp.SetValue(game, 6);
+            yield return MakeAMove(game, input);
+            yield return new WaitForSecondsRealtime(0.45f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "intro_3_moves_left.png"), 2);
+            yield return new WaitForSecondsRealtime(0.6f);
+            while (game.CurrentPhase != GamePhase.Playing)
+                yield return null;
+            Debug.Log($"PROBE after warning move: moves={game.MovesLeft}");
+
+            movesProp.SetValue(game, 1);
+            yield return MakeAMove(game, input);
+            float until = Time.realtimeSinceStartup + 15f;
+            while (game.CurrentPhase != GamePhase.LevelFailed && Time.realtimeSinceStartup < until)
+                yield return null;
+            yield return new WaitForSecondsRealtime(1.6f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "intro_4_fail.png"), 2);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Debug.Log($"PROBE phase={game.CurrentPhase} missing=\"{ObjectiveText.Missing(game.Objectives)}\"");
+            Debug.Log("PROBE done");
+        }
+
+        private IEnumerator MakeAMove(GameManager game, InputController input)
+        {
+            while (game.CurrentPhase != GamePhase.Playing)
+                yield return null;
+            if (TryPickMove(game.Board, out GridPosition a, out GridPosition b, out _))
+                input.DebugSwap(a, b);
+            yield return null;
         }
 
         private IEnumerator Record(int level, int seed, float seconds)

@@ -168,8 +168,15 @@ namespace Match3.UI
             MusicManager.Duck();
             // A bomb loss happens with moves still on the counter — saying "out of
             // moves" there reads as a bug (seen in standalone play-testing).
+            // What was left undone, not just the score: the genre's fail card tells
+            // you how close you got ("still needed: 12 jelly"), which is what decides
+            // between Retry and walking away.
+            string missing = _game.Objectives != null ? ObjectiveText.Missing(_game.Objectives) : string.Empty;
+            string summary = string.IsNullOrEmpty(missing)
+                ? $"Score {_game.Score}"
+                : $"<size=56%><color=#{ColorUtility.ToHtmlStringRGB(UiTheme.Gold)}>STILL NEEDED</color></size>\n<size=76%>{missing}</size>";
             Show(_game.LastFailWasBomb ? "The Bomb Went Off!" : "Out of Moves!",
-                 $"Score {_game.Score}", "Retry", _game.Restart);
+                 summary, "Retry", _game.Restart);
 
             // The second chance, when the shelf has one and this attempt hasn't
             // used its single continue yet (CanRescue owns both gates).
@@ -287,6 +294,13 @@ namespace Match3.UI
 
             _summary = CreateText("Summary", content, new Vector2(0f, 10f), 50f, FontStyles.Normal);
             UiTheme.ApplyFont(_summary, UiTheme.BodyFont);
+            // 760 wide, inside the 860 card (the shared CreateText default is 900 — wider
+            // than the card), and allowed to shrink: the fail card's "still needed" line
+            // can list three goals.
+            _summary.rectTransform.sizeDelta = new Vector2(760f, 130f);
+            _summary.enableAutoSizing = true;
+            _summary.fontSizeMin = 28f;
+            _summary.fontSizeMax = 50f;
             _summary.color = UiTheme.TextDim;
 
             // Win-only score block (Stitch design): a spaced caption over a big gold number.
