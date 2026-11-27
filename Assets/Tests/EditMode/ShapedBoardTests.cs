@@ -321,32 +321,104 @@ namespace Match3.Tests
             // Every writer of a null cell is a place a hole could be filled by mistake,
             // so instead of trusting each, play forty real moves with the FULL resolver
             // (specials, combos, fish) on every shape and check the board after each.
+            // Moves are drawn at RANDOM from every legal swap: the hint search scans
+            // from the left, and always taking its first answer would leave the middle
+            // of the board — where the holes are — almost untouched.
             foreach (string[] shape in AllShapes)
             {
+                IReadOnlyList<GridPosition> holes = BoardShapes.Parse(shape);
                 var random = new SystemRandom(seed);
                 var factory = new TileFactory(5, random);
-                var board = new Board(8, 8, factory, BoardShapes.Parse(shape));
+                var board = new Board(8, 8, factory, holes);
                 board.SetSquaresLive(true);
                 var resolver = new CascadeResolver(new ScoreConfig(10, 1), factory, random);
-                var jelly = JellyGrid.BottomRows(8, 8, 2, 1, BoardShapes.Parse(shape));
+                var jelly = JellyGrid.BottomRows(8, 8, 2, 1, holes);
                 resolver.AttachJelly(jelly);
 
                 for (int move = 0; move < 40; move++)
                 {
-                    if (!board.HasPossibleMove())
+                    List<(GridPosition, GridPosition)> moves = LegalMoves(board);
+                    if (moves.Count == 0)
+                    {
                         board.Shuffle(random);
+                        moves = LegalMoves(board);
+                    }
 
-                    (GridPosition from, GridPosition to) = board.FindPossibleMove().Value;
+                    (GridPosition from, GridPosition to) = moves[random.Next(moves.Count)];
                     board.Swap(from, to);
                     ResolutionResult result = resolver.ResolveSwap(board, from, to);
                     if (!result.HadMatches)
                         board.Swap(from, to); // a dud: revert, as the game does
 
                     AssertHolesEmptyAndBoardFull(board, $"seed {seed}, move {move}");
-                    foreach (GridPosition hole in BoardShapes.Parse(shape))
+                    foreach (GridPosition hole in holes)
                         Assert.That(jelly.LayersAt(hole), Is.Zero);
                 }
             }
+        }
+
+        [Test]
+        public void RealPlay_ActuallyDropsCandiesThroughTheHoles()
+        {
+            // The invariant above is only worth something if play really crosses the
+            // holes. Every shape with a hole INSIDE a column (not just a cut edge)
+            // must see at least one fall pass over one within forty random moves.
+            foreach (string[] shape in new[] { BoardShapes.CenterHole, BoardShapes.Waist })
+            {
+                IReadOnlyList<GridPosition> holes = BoardShapes.Parse(shape);
+                var random = new SystemRandom(3);
+                var factory = new TileFactory(5, random);
+                var board = new Board(8, 8, factory, holes);
+                board.SetSquaresLive(true);
+                var resolver = new CascadeResolver(new ScoreConfig(10, 1), factory, random);
+
+                int passes = 0;
+                for (int move = 0; move < 40; move++)
+                {
+                    List<(GridPosition, GridPosition)> moves = LegalMoves(board);
+                    if (moves.Count == 0)
+                    {
+                        board.Shuffle(random);
+                        moves = LegalMoves(board);
+                    }
+                    (GridPosition from, GridPosition to) = moves[random.Next(moves.Count)];
+                    board.Swap(from, to);
+                    ResolutionResult result = resolver.ResolveSwap(board, from, to);
+                    if (!result.HadMatches)
+                        board.Swap(from, to);
+
+                    foreach (CascadeStep step in result.Steps)
+                        foreach (TileFall fall in step.Falls)
+                            for (int y = fall.To.Y + 1; y < fall.From.Y; y++)
+                                if (board.IsHole(new GridPosition(fall.From.X, y)))
+                                    passes++;
+                }
+
+                Assert.That(passes, Is.GreaterThan(0), "no candy ever fell through a hole");
+            }
+        }
+
+        private static List<(GridPosition, GridPosition)> LegalMoves(Board board)
+        {
+            var moves = new List<(GridPosition, GridPosition)>();
+            for (int x = 0; x < board.Width; x++)
+            {
+                for (int y = 0; y < board.Height; y++)
+                {
+                    var here = new GridPosition(x, y);
+                    if (board.IsImmobile(here))
+                        continue;
+                    foreach (GridPosition there in new[] { new GridPosition(x + 1, y), new GridPosition(x, y + 1) })
+                    {
+                        if (!board.IsInside(there) || board.IsImmobile(there))
+                            continue;
+                        bool activation = board[here] is { } a && board[there] is { } b && SwapRules.IsActivationSwap(a, b);
+                        if (activation || board.WouldSwapMatch(here, there))
+                            moves.Add((here, there));
+                    }
+                }
+            }
+            return moves;
         }
     }
 }

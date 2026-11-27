@@ -11,7 +11,7 @@ chapters with more than a dozen blocker and special-candy mechanics, a meta econ
 save and an endless time-attack mode with an online leaderboard — built as an
 **architecture exercise first and a game second**. Every rule of the game lives in
 an engine-free C# assembly that the compiler forbids from touching `UnityEngine`;
-Unity only draws, animates and forwards input. That split is what lets **710 rule
+Unity only draws, animates and forwards input. That split is what lets **711 rule
 tests run in about four seconds with no Unity installed**, on every push.
 
 <p align="center">
@@ -498,7 +498,7 @@ Everything visual/audible ships generated, and can be regenerated inside Unity:
 
 ## Testing
 
-**710 EditMode tests, all green** — the core is tested without ever opening a scene:
+**711 EditMode tests, all green** — the core is tested without ever opening a scene:
 
 ```
 Assets/Tests/EditMode/
