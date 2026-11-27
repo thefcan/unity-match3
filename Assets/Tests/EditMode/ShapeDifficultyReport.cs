@@ -18,55 +18,17 @@ namespace Match3.Tests
     /// </summary>
     public sealed class ShapeDifficultyReport
     {
-        static (GridPosition, GridPosition)? Greedy(Board board)
-        {
-            (GridPosition, GridPosition)? best = null; int bestLen = 0;
-            for (int x = 0; x < board.Width; x++) for (int y = 0; y < board.Height; y++)
-            {
-                var h = new GridPosition(x, y); if (board.IsImmobile(h)) continue;
-                foreach (var t in new[] { new GridPosition(x + 1, y), new GridPosition(x, y + 1) })
-                {
-                    if (!board.IsInside(t) || board.IsImmobile(t)) continue;
-                    board.Swap(h, t);
-                    int len = 0;
-                    foreach (var r in board.FindMatchRuns()) if (r.Positions.Contains(h) || r.Positions.Contains(t)) len += r.Positions.Count;
-                    if (len == 0 && board.FindSquares().Any(sq => sq.Positions.Contains(h) || sq.Positions.Contains(t))) len = 1;
-                    board.Swap(h, t);
-                    if (len > bestLen) { bestLen = len; best = (h, t); }
-                }
-            }
-            return best;
-        }
         static (double win, double movesLeft) Play(LevelParameters p, bool shaped, int boards)
         {
-            int wins = 0; int left = 0;
+            int wins = 0, left = 0;
             for (int seed = 0; seed < boards; seed++)
             {
-                var holes = shaped ? p.HoleCells : Array.Empty<GridPosition>();
-                var random = new SystemRandom(seed * 7919 + 1);
-                var factory = new TileFactory(p.ColorCount, random);
-                var board = new Board(8, 8, factory, holes);
-                board.SetSquaresLive(true);
-                var resolver = new CascadeResolver(new ScoreConfig(10, 1), factory, random);
-                JellyGrid jelly = p.JellyRows > 0 ? JellyGrid.BottomRows(8, 8, p.JellyRows, p.JellyLayers, holes) : null;
-                resolver.AttachJelly(jelly);
-                var objs = p.Objectives.Select(o => o.Type == ObjectiveType.ClearJelly && jelly != null ? new Objective(o.Type, 0, jelly.TotalRemaining) : o).ToArray();
-                var tracker = new ObjectiveTracker(objs);
-                int move = 0;
-                for (; move < p.MovesLimit && !tracker.AllComplete; move++)
-                {
-                    var pick = Greedy(board);
-                    if (pick == null) { board.Shuffle(random); pick = Greedy(board); if (pick == null) break; }
-                    var (f, t) = pick.Value;
-                    board.Swap(f, t);
-                    var res = resolver.ResolveSwap(board, f, t);
-                    if (!res.HadMatches) board.Swap(f, t);
-                    foreach (var st in res.Steps) tracker.Consume(st);
-                }
-                if (tracker.AllComplete) { wins++; left += p.MovesLimit - move; }
+                GreedyBot.Result r = GreedyBot.Play(p, seed, 0, shaped);
+                if (r.Won) { wins++; left += r.MovesLeft; }
             }
             return (wins * 100.0 / boards, wins > 0 ? left / (double)wins : 0);
         }
+
         [Test, Explicit("measurement, ~30 s")]
         public void Measure()
         {

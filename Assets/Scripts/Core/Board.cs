@@ -634,9 +634,25 @@ namespace Match3.Core
         /// their columns. Each spawn records how many rows ABOVE the board it should
         /// visually start, letting the view drop new tiles in from off-screen.
         /// </summary>
-        public List<TileSpawn> Refill()
+        public List<TileSpawn> Refill() => Refill(neutral: false);
+
+        /// <summary>
+        /// Adaptive difficulty's refill strength, in thousandths (see
+        /// <see cref="SpawnPolicy"/>). 0 — the default, and every test's — is the
+        /// plain uniform roll, bit-identical to a board that never heard of it.
+        /// </summary>
+        public int SpawnAssist { get; private set; }
+
+        public void SetSpawnAssist(int assistMilli) => SpawnAssist = SpawnPolicy.Clamp(assistMilli);
+
+        /// <summary>
+        /// <paramref name="neutral"/> forces the uniform roll whatever the assist —
+        /// the Sugar Crush finale is a payout, and must not be skill-skewed.
+        /// </summary>
+        public List<TileSpawn> Refill(bool neutral)
         {
             var spawns = new List<TileSpawn>();
+            bool weighted = !neutral && SpawnAssist != 0;
 
             for (int x = 0; x < Width; x++)
             {
@@ -645,7 +661,10 @@ namespace Match3.Core
                 {
                     if (_tiles[x, y] == null && !(_holes != null && _holes[x, y]))
                     {
-                        Tile tile = _factory.Create();
+                        Tile tile = weighted
+                            ? _factory.CreateWeighted(SpawnPolicy.Weights(this, new GridPosition(x, y),
+                                                                          _factory.ColorCount, SpawnAssist))
+                            : _factory.Create();
                         _tiles[x, y] = tile;
                         spawns.Add(new TileSpawn(tile, new GridPosition(x, y), spawnHeight++));
                     }

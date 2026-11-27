@@ -11,7 +11,7 @@ chapters with more than a dozen blocker and special-candy mechanics, a meta econ
 save and an endless time-attack mode with an online leaderboard — built as an
 **architecture exercise first and a game second**. Every rule of the game lives in
 an engine-free C# assembly that the compiler forbids from touching `UnityEngine`;
-Unity only draws, animates and forwards input. That split is what lets **746 rule
+Unity only draws, animates and forwards input. That split is what lets **764 rule
 tests run in about four seconds with no Unity installed**, on every push.
 
 <p align="center">
@@ -251,6 +251,20 @@ leaderboard.
   of each level, inside its real move budget and board shape, and requires it to
   reach the goal on at least 40% of them (it manages 51-90%; the colour bomb sits on
   rectangular levels because hole-cut boards starve the 5-runs it needs).
+- **Adaptive difficulty (invisible by design):** the candies that drop in after a
+  clear lean, slightly, toward the player's measured skill. A rating (an EMA of
+  each real attempt's result against what the level's label leads to expect)
+  and a mercy ladder (2nd, 3rd, 4th consecutive fail on one level) set a refill
+  **assist** for the attempt, frozen at its start: helping raises the odds of a
+  colour that completes a run or sits beside its own kind; pushing only trims
+  free cascades and never the moves on the board. It is bounded on every side —
+  no colour ever below 40% of its normal weight, no push on levels 1-10, on HARD
+  levels, or once the player spends a booster or a rescue, no skew on the Sugar
+  Crush finale, nothing at all on relaxed runs, replays count half, early
+  bail-outs and deliberate fails teach the model nothing — and at assist 0 the
+  game is bit-identical to one without it. An explicit report test measured the
+  range with the greedy bot over twelve chapter 1-3 levels: mean win rate 32%
+  fully pushed, 40% neutral, 51% fully helped.
 - **Tutorial overlays:** each act opener dims the board once, rings the mechanic's
   cells in pulsing gold and says one short line ("A 2X2 MAKES A FISH"); the first
   tap dismisses it.
@@ -521,7 +535,7 @@ Everything visual/audible ships generated, and can be regenerated inside Unity:
 
 ## Testing
 
-**746 EditMode tests, all green** — the core is tested without ever opening a scene:
+**764 EditMode tests, all green** — the core is tested without ever opening a scene:
 
 ```
 Assets/Tests/EditMode/
@@ -563,6 +577,9 @@ Assets/Tests/EditMode/
 │                                 chocolate/fish interplay, finale cracks, classic-mode inertness
 ├── FinaleTests.cs                Sugar Crush conversions, determinism, finale score bonuses
 ├── BoosterTests.cs               inventory roundtrip, hammer/free-swap/shuffle behaviour
+├── AdaptiveTests.cs              the refill lever (bounds, no excluded colour, holes, squares,
+│                                 one draw per spawn, assist 0 == no adaptation, finale untouched)
+│                                 and the skill model (cold start, push/help, mercy, replays)
 ├── CoinTests.cs                  win pay (first clear / replay / relaxed), prices, buying,
 │                                 pre-coin saves, pre-game boosters land once or aren't charged
 ├── WinStreakTests.cs             streak growth/reset, structural abandon, preload ladder

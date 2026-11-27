@@ -44,6 +44,10 @@ namespace Match3.Tests
                 PreExtraMoves = 4,
                 PreStripedWrapped = 5,
                 PreColorBombs = 6,
+                SkillRating = 734,
+                SkillSamples = 41,
+                StruggleLevel = 57,
+                StruggleFails = 3,
             };
 
             for (int i = 0; i < MissionCatalog.DailyCount; i++)

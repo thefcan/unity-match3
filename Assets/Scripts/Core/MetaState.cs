@@ -129,6 +129,13 @@ namespace Match3.Core
         public int PreStripedWrapped = 1;
         public int PreColorBombs = 1;
 
+        // ---- Adaptive difficulty (AdaptiveSpawn.cs) — APPEND; invisible to the
+        // player by design, device-local (a new device cold-starts neutral).
+        public int SkillRating = SkillRules.NeutralRating;
+        public int SkillSamples;
+        public int StruggleLevel;
+        public int StruggleFails;
+
         public int PreLevelBoosterCount(PreLevelBooster kind)
         {
             switch (kind)

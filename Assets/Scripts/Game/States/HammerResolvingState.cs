@@ -27,6 +27,7 @@ namespace Match3.Game
 
         private IEnumerator Smash()
         {
+            Game.StopPushing(); // the smash's own refill must not be a pushed one
             ResolutionResult result = Game.Resolver.ResolveHammer(Game.Board, _target);
             if (!result.HadMatches)
             {
@@ -35,6 +36,7 @@ namespace Match3.Game
             }
 
             MetaService.TrySpendBooster(BoosterKind.Hammer);
+            Game.NoteHelpUsed();
             Game.RaiseBoostersChanged();
             AudioManager.Play(Sfx.WrappedBlast);
 

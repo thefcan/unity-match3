@@ -35,7 +35,9 @@ namespace Match3.UI
             var go = new GameObject("SmokeProbe");
             DontDestroyOnLoad(go);
             var probe = go.AddComponent<SmokeProbe>();
-            if (parts[0] == "shop")
+            if (parts[0] == "adaptive")
+                probe.StartCoroutine(probe.Adaptive());
+            else if (parts[0] == "shop")
                 probe.StartCoroutine(probe.Shop());
             else if (parts[0] == "intro")
                 probe.StartCoroutine(probe.Intro());
@@ -270,6 +272,73 @@ namespace Match3.UI
             ScreenCapture.CaptureScreenshot(Path.Combine(Dir, "intro_4_fail.png"), 2);
             yield return new WaitForSecondsRealtime(0.6f);
             Debug.Log($"PROBE phase={game.CurrentPhase} missing=\"{ObjectiveText.Missing(game.Objectives)}\"");
+            Debug.Log("PROBE done");
+        }
+
+        /// <summary>
+        /// Adaptive difficulty end to end (it is invisible, so only logs can show it):
+        /// a weak profile gets help, two real fails climb the mercy ladder through the
+        /// pending-fail commit on Retry, a strong profile gets pushed, and a booster
+        /// lifts the push mid-attempt.
+        /// </summary>
+        private IEnumerator Adaptive()
+        {
+            yield return new WaitForSecondsRealtime(1.5f);
+            MetaState meta = MetaService.Current;
+            meta.SkillRating = 150;
+            meta.SkillSamples = 30;
+            meta.StruggleLevel = 0;
+            meta.StruggleFails = 0;
+
+            var catalog = Resources.Load<LevelCatalog>("LevelCatalog");
+            GameSession.Mode = GameMode.Moves;
+            GameSession.SelectedLevel = catalog.Get(33);
+            GameSession.SelectedLevelIndex = 33;
+            SceneManager.LoadScene("Game");
+
+            GameManager game = null;
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                game = null;
+                while (game == null || game.CurrentPhase != GamePhase.Playing)
+                {
+                    game = FindObjectOfType<GameManager>();
+                    yield return null;
+                }
+                yield return new WaitForSecondsRealtime(1.5f);
+                UiTween.CloseTopPanel();
+                Debug.Log($"PROBE attempt {attempt + 1}: assist={game.AssistThisRun} board={game.Board.SpawnAssist} " +
+                          $"rating={meta.SkillRating} struggle={meta.StruggleFails}@{meta.StruggleLevel}");
+                if (attempt == 2)
+                    break;
+
+                // Burn the attempt to a REAL fail (all moves used, so it counts).
+                typeof(GameManager).GetProperty("MovesLeft").SetValue(game, 1);
+                yield return MakeAMove(game, FindObjectOfType<InputController>());
+                while (game.CurrentPhase != GamePhase.LevelFailed)
+                    yield return null;
+                yield return new WaitForSecondsRealtime(0.5f);
+                game.Restart();
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+
+            // A strong player, same level: pushed — until a booster lifts it.
+            meta.SkillRating = 950;
+            meta.StruggleFails = 0;
+            game.Restart();
+            yield return new WaitForSecondsRealtime(0.5f);
+            while (game == null || game.CurrentPhase != GamePhase.Playing)
+            {
+                game = FindObjectOfType<GameManager>();
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(1.5f);
+            UiTween.CloseTopPanel();
+            Debug.Log($"PROBE strong: assist={game.AssistThisRun} board={game.Board.SpawnAssist}");
+            meta.Shuffles = Mathf.Max(meta.Shuffles, 1);
+            game.ArmBooster(BoosterKind.Shuffle);
+            yield return new WaitForSecondsRealtime(0.3f);
+            Debug.Log($"PROBE after booster: board={game.Board.SpawnAssist} help={game.HelpUsedThisAttempt}");
             Debug.Log("PROBE done");
         }
 

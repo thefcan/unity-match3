@@ -80,6 +80,10 @@ namespace Match3.Core
             sb.Append("preExtraMoves=").Append(state.PreExtraMoves).Append('\n');
             sb.Append("preStripedWrapped=").Append(state.PreStripedWrapped).Append('\n');
             sb.Append("preColorBombs=").Append(state.PreColorBombs).Append('\n');
+            sb.Append("skillRating=").Append(state.SkillRating).Append('\n');
+            sb.Append("skillSamples=").Append(state.SkillSamples).Append('\n');
+            sb.Append("struggleLevel=").Append(state.StruggleLevel).Append('\n');
+            sb.Append("struggleFails=").Append(state.StruggleFails).Append('\n');
             sb.Append(EndMarker).Append("=1\n"); // must stay last: see TryDeserialize
             return sb.ToString();
         }
@@ -152,6 +156,10 @@ namespace Match3.Core
                     case "preExtraMoves": state.PreExtraMoves = Math.Max(0, value); break;
                     case "preStripedWrapped": state.PreStripedWrapped = Math.Max(0, value); break;
                     case "preColorBombs": state.PreColorBombs = Math.Max(0, value); break;
+                    case "skillRating": state.SkillRating = Math.Max(0, Math.Min(1000, value)); break;
+                    case "skillSamples": state.SkillSamples = Math.Max(0, value); break;
+                    case "struggleLevel": state.StruggleLevel = Math.Max(0, value); break;
+                    case "struggleFails": state.StruggleFails = Math.Max(0, value); break;
 
                     // Indexed keys are parsed, not enumerated. Serialize LOOPS on these
                     // constants, so hand-written case lists agreed with it only by

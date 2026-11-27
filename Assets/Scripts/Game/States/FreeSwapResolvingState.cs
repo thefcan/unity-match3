@@ -30,6 +30,7 @@ namespace Match3.Game
         private IEnumerator Swap()
         {
             MetaService.TrySpendBooster(BoosterKind.FreeSwap);
+            Game.NoteHelpUsed();
             Game.RaiseBoostersChanged();
             AudioManager.Play(Sfx.Swap);
 

@@ -23,6 +23,7 @@ namespace Match3.Game
             // Bare save: mission/event progress counted during the failed attempt
             // still reaches the disk (that flush used to ride the outcome call).
             MetaService.Save();
+            Game.NoteAttemptFailed(); // pending until the attempt really ends (see GameManager)
             Game.RaiseLevelFailed();
         }
     }

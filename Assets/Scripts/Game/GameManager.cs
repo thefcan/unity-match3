@@ -78,6 +78,64 @@ namespace Match3.Game
         /// <summary>Relaxed mode as it stood when this run STARTED (see BuildNewGame).</summary>
         public bool RelaxedThisRun { get; private set; }
 
+        // ---- Adaptive difficulty (AdaptiveSpawn.cs) — invisible to the player ----------
+
+        /// <summary>The refill assist this attempt started with (thousandths; + helps, - pushes).</summary>
+        public int AssistThisRun { get; private set; }
+
+        /// <summary>Boosters spent this attempt (in-level, plus pre-level ones that landed).</summary>
+        public int HelpUsedThisAttempt { get; private set; }
+
+        private int _movesBudgetThisAttempt;
+        private bool _replayThisAttempt;
+        private AttemptReport? _pendingFail;
+
+        /// <summary>
+        /// A booster was spent: count it, and from here on never push — a player who
+        /// reaches for help must not find the drops turning against them.
+        /// </summary>
+        public void NoteHelpUsed()
+        {
+            HelpUsedThisAttempt++;
+            StopPushing();
+        }
+
+        /// <summary>Lifts any push before a booster's own resolution refills the board.</summary>
+        public void StopPushing()
+        {
+            if (Board != null && Board.SpawnAssist < 0)
+                Board.SetSpawnAssist(0);
+        }
+
+        /// <summary>The attempt's report for the skill model; null when it must not count.</summary>
+        public AttemptReport? BuildAttemptReport(bool won)
+        {
+            if (Mode != GameMode.Moves || RelaxedThisRun || Objectives == null)
+                return null; // relaxed runs (unlimited moves) and time attack teach nothing
+            float fraction = 0f;
+            for (int i = 0; i < Objectives.Count; i++)
+                fraction += Objectives.Progress(i) / (float)Objectives.At(i).TargetAmount;
+            fraction /= Objectives.Count;
+            return new AttemptReport(Level, won, _movesBudgetThisAttempt, MovesLeft, won ? 1f : fraction,
+                                     RescueUsedThisAttempt, HelpUsedThisAttempt, _replayThisAttempt);
+        }
+
+        /// <summary>
+        /// The fail panel is up. The loss is only PENDING: a rescue continues the
+        /// same attempt (and cancels it); a retry, a trip to the menu or the next
+        /// level start commits it — so one attempt is never counted twice.
+        /// </summary>
+        public void NoteAttemptFailed() => _pendingFail = BuildAttemptReport(won: false);
+
+        private void CommitPendingFail()
+        {
+            if (_pendingFail is { } report)
+                MetaService.RecordAttempt(report);
+            _pendingFail = null;
+        }
+
+        private void OnDestroy() => CommitPendingFail(); // back to the menu from the fail card
+
         /// <summary>Coins the last win paid (set by LevelWonState, read by the result card).</summary>
         public int LastCoinsEarned { get; set; }
 
@@ -134,6 +192,8 @@ namespace Match3.Game
                 return false;
 
             RescueUsedThisAttempt = true;
+            _pendingFail = null; // the attempt goes on — it is not a loss (yet)
+            StopPushing();
             AddMoves(RescueMoves);
             if (Bombs != null)
             {
@@ -318,6 +378,7 @@ namespace Match3.Game
             {
                 if (!MetaService.TrySpendBooster(BoosterKind.Shuffle))
                     return false;
+                NoteHelpUsed();
                 BoostersChanged?.Invoke();
                 SetState(new ShuffleState(this, announced: false));
                 return true;
@@ -350,9 +411,12 @@ namespace Match3.Game
         /// </summary>
         public void BuildNewGame()
         {
+            CommitPendingFail(); // a Retry/Next from the fail card concludes that attempt
             Mode = GameSession.Mode;
             LastFailWasBomb = false;
             RescueUsedThisAttempt = false;
+            HelpUsedThisAttempt = 0;
+            AssistThisRun = 0;
             LevelDefinition = GameSession.SelectedLevel;
             if (Mode == GameMode.Moves && LevelDefinition == null)
                 LevelDefinition = Resources.Load<LevelDefinition>("Levels/Level_01");
@@ -479,6 +543,15 @@ namespace Match3.Game
                 MetaService.RegisterLevelStart();
                 ApplyWinStreakPreload(factory);
                 ApplyPreLevelBoosters(factory);
+
+                // Adaptive difficulty: one strength for the whole attempt, frozen
+                // here (never spiking on the last moves). Relaxed runs stay neutral.
+                _replayThisAttempt = ProgressService.Current.StarsFor(Level) > 0;
+                _movesBudgetThisAttempt = MovesLeft;
+                AssistThisRun = RelaxedThisRun ? 0 : SkillRules.AssistFor(MetaService.Current, Level);
+                if (HelpUsedThisAttempt > 0)
+                    AssistThisRun = Mathf.Max(0, AssistThisRun);
+                Board.SetSpawnAssist(AssistThisRun);
             }
             else
             {
@@ -573,7 +646,10 @@ namespace Match3.Game
                                                                        RelaxedThisRun, out int extraMoves);
             MovesLeft += extraMoves;
             foreach (PreLevelBooster kind in applied)
+            {
                 MetaService.SpendPreLevelBooster(kind);
+                HelpUsedThisAttempt++;
+            }
         }
 
         /// <summary>The win-streak preload ladder: 1 win = striped, 2 = +wrapped, 3+ = +colour bomb.</summary>

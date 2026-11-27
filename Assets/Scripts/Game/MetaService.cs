@@ -177,6 +177,15 @@ namespace Match3.Game
             Save();
         }
 
+        // ---- Adaptive difficulty (invisible) ----------------------------------------------
+
+        /// <summary>Folds a concluded attempt into the skill model and persists.</summary>
+        public static void RecordAttempt(AttemptReport report)
+        {
+            SkillRules.Record(Current, report);
+            Save();
+        }
+
         // ---- Booster inventory ---------------------------------------------------------
 
         public static int BoosterCount(BoosterKind kind) => Current.BoosterCount(kind);

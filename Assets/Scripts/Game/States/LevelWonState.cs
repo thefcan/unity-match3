@@ -19,6 +19,9 @@ namespace Match3.Game
 
         public override void Enter()
         {
+            // The skill model reads the win BEFORE the finale spends the moves left.
+            if (Game.BuildAttemptReport(won: true) is { } report)
+                MetaService.RecordAttempt(report);
             Game.RunCoroutine(Celebrate());
         }
 

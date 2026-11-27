@@ -698,7 +698,7 @@ namespace Match3.Core
                 }
 
                 List<TileFall> falls = board.ApplyGravity();
-                List<TileSpawn> spawns = board.Refill();
+                List<TileSpawn> spawns = board.Refill(neutral: finale); // the finale is a payout: never skewed
                 InjectIngredientSpawn(board, spawns);
                 InjectBombSpawn(board, spawns);
 

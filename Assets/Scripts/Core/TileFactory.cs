@@ -31,6 +31,31 @@ namespace Match3.Core
         /// <summary>Creates a tile with a random colour. Used for refills.</summary>
         public Tile Create() => new Tile(_nextId++, _random.Next(ColorCount));
 
+        /// <summary>
+        /// Creates a tile whose colour is drawn in proportion to <paramref name="weights"/>
+        /// (one per colour) — ONE random draw, like <see cref="Create()"/>, so the
+        /// stream advances identically whichever path a refill takes.
+        /// </summary>
+        public Tile CreateWeighted(int[] weights)
+        {
+            if (weights == null || weights.Length != ColorCount)
+                throw new ArgumentException("Need one weight per colour.", nameof(weights));
+            int total = 0;
+            foreach (int w in weights)
+                total += Math.Max(0, w);
+            if (total <= 0)
+                return Create();
+
+            int roll = _random.Next(total);
+            for (int color = 0; color < weights.Length; color++)
+            {
+                roll -= Math.Max(0, weights[color]);
+                if (roll < 0)
+                    return new Tile(_nextId++, color);
+            }
+            return new Tile(_nextId++, weights.Length - 1);
+        }
+
         /// <summary>Creates a tile with an explicit colour. Used by tests and scripted layouts.</summary>
         public Tile Create(int colorIndex)
         {
