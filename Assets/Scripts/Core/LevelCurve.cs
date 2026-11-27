@@ -224,6 +224,7 @@ namespace Match3.Core
             // ones free to take holes: chapter 1 is frozen as the original curve and
             // chapters 4-6 have frozen blocker layouts.
             IReadOnlyList<GridPosition> holeCells = ShapeFor(chapter, cl);
+            movesLimit -= ShapeMoveCut(chapter, cl);
 
             // The jelly goal is counted off the very grid the game builds, so a hole
             // in a jelly row can never leave an unclearable layer on the objective.
@@ -253,6 +254,8 @@ namespace Match3.Core
         /// cross, octagon) sit BEFORE the HARD finale: from cl 8 the floor rows hold
         /// the jelly, and a hole there would shrink the very goal the label promises
         /// is the chapter's biggest — so the finale act only cuts above the jelly.
+        /// (Level 50 was an octagon until measured: cutting its jelly rows made it
+        /// EASIER than its own rectangle, 52% vs 38% bot wins. It is a waist now.)
         /// </summary>
         private static readonly string[][] Chapter2Shapes =
         {
@@ -265,10 +268,24 @@ namespace Match3.Core
         private static readonly string[][] Chapter3Shapes =
         {
             BoardShapes.Octagon, null, BoardShapes.TopGap, BoardShapes.Heart, null,
-            BoardShapes.Waist, BoardShapes.Cross, null, BoardShapes.CenterHole, BoardShapes.Octagon,
+            BoardShapes.Waist, BoardShapes.Cross, null, BoardShapes.CenterHole, BoardShapes.Waist,
             null, BoardShapes.Corners, BoardShapes.Heart, null, BoardShapes.Cross,
             BoardShapes.TopGap, null, BoardShapes.CenterHole, BoardShapes.TopGap, BoardShapes.Waist,
         };
+
+        /// <summary>
+        /// Moves taken back from shaped levels the measurement found too generous.
+        /// A shape usually ADDS difficulty — fewer cells, fewer runs — but the act-1
+        /// shapes left a greedy bot winning 90-100% with 7-11 moves to spare; those
+        /// run two moves tighter. The chapter openers (21, 41) are exempt: they teach
+        /// the hole, and they anchor the chapter rhythm. Reproduce the numbers with
+        /// the explicit ShapeDifficultyReport test.
+        /// </summary>
+        private static readonly int[] Chapter2MoveCuts = { 0, 0, 2, 2, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        private static readonly int[] Chapter3MoveCuts = { 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
+        private static int ShapeMoveCut(int chapter, int cl) =>
+            chapter == 1 ? Chapter2MoveCuts[cl - 1] : chapter == 2 ? Chapter3MoveCuts[cl - 1] : 0;
 
         private static IReadOnlyList<GridPosition> ShapeFor(int chapter, int cl)
         {

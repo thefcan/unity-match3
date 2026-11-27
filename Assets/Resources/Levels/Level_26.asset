@@ -28,7 +28,7 @@ MonoBehaviour:
   - {x: 1, y: 0}
   - {x: 6, y: 0}
   - {x: 7, y: 0}
-  movesLimit: 22
+  movesLimit: 20
   objectives:
   - type: 1
     colorIndex: 4

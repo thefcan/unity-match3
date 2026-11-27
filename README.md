@@ -229,6 +229,11 @@ leaderboard.
   outline at runtime, so a hole reads as background, never as an empty cell. One
   property test plays forty real moves with the full resolver on every shape and
   checks after each that every hole is still empty and every other cell is full.
+  The shapes were then **measured**, not eyeballed: an explicit report test plays
+  every level 21-60 with a greedy bot, shaped and as a plain rectangle. Shapes add
+  difficulty almost everywhere (level 55: 30% → 12% bot wins); the act-1 shapes
+  that stayed at 90-100% run two moves tighter, and level 50 — whose octagon cut
+  its own jelly goal and made it *easier* than its rectangle — became a waist.
 - **"Make N specials" goals:** levels 24/44 ask for striped candies, 30/50 for
   wrapped, 31/51 for a colour bomb, each introduced by a one-line tutorial. They
   count only what the player's shapes mint and land — a bomb+striped conversion

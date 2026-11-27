@@ -20,7 +20,7 @@ MonoBehaviour:
   - {x: 7, y: 7}
   - {x: 0, y: 0}
   - {x: 7, y: 0}
-  movesLimit: 23
+  movesLimit: 21
   objectives:
   - type: 1
     colorIndex: 1
